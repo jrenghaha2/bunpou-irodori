@@ -68,7 +68,7 @@ export function Sidebar({
   return (
     <aside aria-label="Navigasi mode dan bab" className="space-y-4">
       {/* Mode Navigation Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-2 shadow-sm">
+      <div className="jp-surface border rounded-2xl p-2">
         <div
           role="tablist"
           aria-label="Mode belajar"
@@ -102,7 +102,7 @@ export function Sidebar({
 
       {/* Chapter Filter — visible for Kartu & Daftar */}
       {activeTab === 'card' || activeTab === 'list' ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-3.5 shadow-sm">
+        <div className="jp-surface border rounded-2xl p-3 sm:p-3.5">
           <div className="flex items-center justify-between gap-2 mb-2.5">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Filter Bab ({book.shortTitle})

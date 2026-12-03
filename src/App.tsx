@@ -4,6 +4,7 @@ import { AuthModal } from './components/AuthModal';
 import { BunpouListPanel } from './components/BunpouListPanel';
 import { FlashcardPanel } from './components/FlashcardPanel';
 import { IrodoriBookMenu } from './components/IrodoriBookMenu';
+import { JapaneseBackdrop } from './components/JapaneseBackdrop';
 import { Modal } from './components/Modal';
 import { ProfileModal } from './components/ProfileModal';
 import { RestoreModal } from './components/RestoreModal';
@@ -44,7 +45,7 @@ function LazyTabFallback() {
     <div
       role="status"
       aria-label="Memuat tampilan"
-      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400 shadow-sm"
+      className="jp-surface border rounded-2xl p-8 text-center text-sm text-slate-500 dark:text-slate-400"
     >
       Memuat modul belajar...
     </div>
@@ -286,7 +287,8 @@ export default function App() {
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors">
+    <div className="relative min-h-screen jp-washi-canvas text-slate-900 dark:text-slate-100 flex flex-col transition-colors">
+      <JapaneseBackdrop />
       <AppHeader
         bookShortTitle={activeBook.shortTitle}
         masteredCount={activeMastered.size}
@@ -324,7 +326,7 @@ export default function App() {
         }}
       />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
+      <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
         {cloudSync.fatalError ? (
           <div
             role="alert"
@@ -452,9 +454,21 @@ export default function App() {
         </div>
       </main>
 
-      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 py-4 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
-        Irodori Bunpou (Pemula · Dasar 1 · Dasar 2) · {totalChaptersCount} Bab ·{' '}
-        {dataset.allPatterns.length} Pola Tata Bahasa · {totalExamplesCount} Contoh Kalimat
+      <footer className="relative z-10 border-t border-stone-200/90 dark:border-slate-800/90 bg-[#fcfbf7]/85 dark:bg-slate-900/75 backdrop-blur-sm py-4 px-4 text-center text-xs text-slate-600 dark:text-slate-400">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+          <span
+            aria-hidden="true"
+            className="hidden sm:inline-block w-1.5 h-1.5 rotate-45 bg-rose-700/40 dark:bg-rose-400/40"
+          />
+          <span>
+            Irodori Bunpou (Pemula · Dasar 1 · Dasar 2) · {totalChaptersCount} Bab ·{' '}
+            {dataset.allPatterns.length} Pola Tata Bahasa · {totalExamplesCount} Contoh Kalimat
+          </span>
+          <span
+            aria-hidden="true"
+            className="hidden sm:inline-block w-1.5 h-1.5 rotate-45 bg-indigo-700/40 dark:bg-indigo-400/40"
+          />
+        </div>
       </footer>
 
       {/* Reset Book Progress Confirmation Modal */}

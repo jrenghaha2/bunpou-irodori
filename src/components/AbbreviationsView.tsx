@@ -29,7 +29,7 @@ export function AbbreviationsView({
   return (
     <section aria-label="Panduan singkatan rumus dan ringkasan buku" className="space-y-5">
       {/* Overall Progress Summary across 3 Irodori Books */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+      <div className="jp-surface border rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 inline-flex items-center justify-center">
@@ -101,7 +101,7 @@ export function AbbreviationsView({
       </div>
 
       {/* Abbreviations Guide */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+      <div className="jp-surface border rounded-2xl p-5 space-y-4">
         <div className="flex items-center gap-2.5">
           <span className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 inline-flex items-center justify-center">
             <BookMarked className="w-5 h-5" aria-hidden="true" />

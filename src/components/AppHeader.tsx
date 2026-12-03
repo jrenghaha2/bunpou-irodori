@@ -156,7 +156,8 @@ export function AppHeader({
   const isVerified = Boolean(user?.emailVerified);
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
+    <header className="sticky top-0 z-30 bg-[#fcfbf7]/92 dark:bg-slate-900/92 backdrop-blur-md border-b border-stone-200/90 dark:border-slate-800 transition-colors">
+      <div aria-hidden="true" className="h-[2.5px] w-full jp-top-ribbon opacity-85 dark:opacity-75" />
       <div className="max-w-6xl mx-auto px-2.5 sm:px-6 lg:px-8 py-2 lg:py-0 lg:h-16 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-1.5 gap-y-2 sm:gap-x-3">
         <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0 order-1">
           <BrandLogo className="w-7 h-7 sm:w-9 sm:h-9 shrink-0 drop-shadow-xs" />

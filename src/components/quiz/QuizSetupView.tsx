@@ -111,8 +111,12 @@ export function QuizSetupView({
         ];
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-6">
-      <div>
+    <div className="relative overflow-hidden jp-surface border rounded-2xl p-5 sm:p-6 space-y-6">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 right-0 w-44 h-28 jp-corner-mask jp-wagara-seigaiha opacity-[0.09] dark:opacity-[0.12]"
+      />
+      <div className="relative z-10">
         <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-50">
           Pengaturan Kuis · {book.shortTitle}
         </h2>

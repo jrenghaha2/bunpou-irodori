@@ -42,6 +42,94 @@
   }
 }
 
+/* ==========================================================================
+   Japanese "Aizome & Washi" Theme System (Light: Washi Paper / Dark: Aizome Night)
+   Designed for distraction-free study across Mobile, Tablet, and Desktop.
+   ========================================================================== */
+
+.jp-washi-canvas {
+  background-color: #f6f4ee;
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% -10%, rgba(79, 70, 229, 0.065), transparent 70%),
+    radial-gradient(ellipse 55% 32% at 96% 8%, rgba(225, 29, 72, 0.045), transparent 65%),
+    radial-gradient(ellipse 50% 35% at 4% 92%, rgba(13, 148, 136, 0.05), transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32'%3E%3Cg fill='none' stroke='%23334155' stroke-opacity='0.055' stroke-width='1'%3E%3Cpath d='M0 32a16 16 0 0 1 32 0M0 24a8 8 0 0 1 16 0M16 24a8 8 0 0 1 16 0'/%3E%3Cpath d='M32 32a16 16 0 0 1 32 0M32 24a8 8 0 0 1 16 0M48 24a8 8 0 0 1 16 0'/%3E%3Cpath d='M-16 16a16 16 0 0 1 32 0M-8 16a8 8 0 0 1 16 0'/%3E%3Cpath d='M16 16a16 16 0 0 1 32 0M24 16a8 8 0 0 1 16 0'/%3E%3Cpath d='M48 16a16 16 0 0 1 32 0M56 16a8 8 0 0 1 16 0'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: auto, auto, auto, 64px 32px;
+}
+
+.dark .jp-washi-canvas {
+  background-color: #090f1d;
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -12%, rgba(99, 102, 241, 0.13), transparent 70%),
+    radial-gradient(ellipse 52% 32% at 96% 8%, rgba(244, 63, 94, 0.06), transparent 65%),
+    radial-gradient(ellipse 50% 35% at 4% 92%, rgba(20, 184, 166, 0.07), transparent 65%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='32' viewBox='0 0 64 32'%3E%3Cg fill='none' stroke='%2394a3b8' stroke-opacity='0.065' stroke-width='1'%3E%3Cpath d='M0 32a16 16 0 0 1 32 0M0 24a8 8 0 0 1 16 0M16 24a8 8 0 0 1 16 0'/%3E%3Cpath d='M32 32a16 16 0 0 1 32 0M32 24a8 8 0 0 1 16 0M48 24a8 8 0 0 1 16 0'/%3E%3Cpath d='M-16 16a16 16 0 0 1 32 0M-8 16a8 8 0 0 1 16 0'/%3E%3Cpath d='M16 16a16 16 0 0 1 32 0M24 16a8 8 0 0 1 16 0'/%3E%3Cpath d='M48 16a16 16 0 0 1 32 0M56 16a8 8 0 0 1 16 0'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: auto, auto, auto, 64px 32px;
+}
+
+/* Crisp Washi Paper Card Surface (High contrast, never obscures text) */
+.jp-surface {
+  background-color: rgba(255, 254, 251, 0.96);
+  border-color: rgba(214, 211, 203, 0.85);
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04), 0 4px 14px -6px rgba(30, 41, 59, 0.06);
+}
+
+.dark .jp-surface {
+  background-color: rgba(15, 23, 42, 0.92);
+  border-color: rgba(51, 65, 85, 0.65);
+  box-shadow: 0 1px 2px rgba(2, 6, 23, 0.35), 0 6px 18px -8px rgba(2, 6, 23, 0.55);
+}
+
+/* Traditional Kumiko-inspired top hairline ribbon (2.5px) */
+.jp-top-ribbon {
+  background: linear-gradient(
+    90deg,
+    #0f766e 0%,
+    #312e81 36%,
+    #be123c 66%,
+    #d97706 86%,
+    #0f766e 100%
+  );
+}
+
+/* Subtle Wagara Textures for Book & Card Corner Accents */
+.jp-wagara-seigaiha {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%230f766e' stroke-width='1.1'%3E%3Cpath d='M0 24a12 12 0 0 1 24 0M6 24a6 6 0 0 1 12 0M24 24a12 12 0 0 1 24 0M30 24a6 6 0 0 1 12 0M-12 12a12 12 0 0 1 24 0M12 12a12 12 0 0 1 24 0M36 12a12 12 0 0 1 24 0'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 48px 24px;
+}
+
+.dark .jp-wagara-seigaiha {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%232dd4bf' stroke-width='1.1'%3E%3Cpath d='M0 24a12 12 0 0 1 24 0M6 24a6 6 0 0 1 12 0M24 24a12 12 0 0 1 24 0M30 24a6 6 0 0 1 12 0M-12 12a12 12 0 0 1 24 0M12 12a12 12 0 0 1 24 0M36 12a12 12 0 0 1 24 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.jp-wagara-asanoha {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%234338ca' stroke-width='0.9'%3E%3Cpath d='M20 0L40 20L20 40L0 20Z M20 0v40 M0 20h40 M20 20L10 10 M20 20L30 10 M20 20L30 30 M20 20L10 30'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 40px 40px;
+}
+
+.dark .jp-wagara-asanoha {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%23818cf8' stroke-width='0.9'%3E%3Cpath d='M20 0L40 20L20 40L0 20Z M20 0v40 M0 20h40 M20 20L10 10 M20 20L30 10 M20 20L30 30 M20 20L10 30'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.jp-wagara-shippo {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%236d28d9' stroke-width='1'%3E%3Ccircle cx='18' cy='18' r='18'/%3E%3Ccircle cx='0' cy='0' r='18'/%3E%3Ccircle cx='36' cy='0' r='18'/%3E%3Ccircle cx='0' cy='36' r='18'/%3E%3Ccircle cx='36' cy='36' r='18'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 36px 36px;
+}
+
+.dark .jp-wagara-shippo {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='%23a78bfa' stroke-width='1'%3E%3Ccircle cx='18' cy='18' r='18'/%3E%3Ccircle cx='0' cy='0' r='18'/%3E%3Ccircle cx='36' cy='0' r='18'/%3E%3Ccircle cx='0' cy='36' r='18'/%3E%3Ccircle cx='36' cy='36' r='18'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Soft edge mask for corner wagara accents so text areas remain pure and crisp */
+.jp-corner-mask {
+  -webkit-mask-image: radial-gradient(circle at 100% 0%, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.35) 45%, transparent 78%);
+  mask-image: radial-gradient(circle at 100% 0%, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.35) 45%, transparent 78%);
+}
+
+/* ==========================================================================
+   3D Flashcard Flip Mechanics
+   ========================================================================== */
+
 .perspective-1200 {
   perspective: 1200px;
 }

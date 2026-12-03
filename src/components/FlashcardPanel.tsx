@@ -99,7 +99,7 @@ export function FlashcardPanel({
   return (
     <section aria-label="Kartu hafalan bunpou" className="space-y-4">
       {/* Top Toolbar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div className="jp-surface border rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter kartu">
           {(
             [
@@ -161,7 +161,7 @@ export function FlashcardPanel({
 
       {/* Empty State */}
       {!current ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 sm:p-12 text-center shadow-sm space-y-3">
+        <div className="jp-surface border rounded-2xl p-8 sm:p-12 text-center space-y-3">
           <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 inline-flex items-center justify-center mx-auto">
             <Sparkles className="w-6 h-6" aria-hidden="true" />
           </div>
@@ -215,11 +215,33 @@ export function FlashcardPanel({
                 isFlipped ? 'is-flipped' : ''
               }`}
             >
-              {/* FRONT FACE */}
-              <div className="card-face absolute inset-0 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-8 flex flex-col justify-between">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* FRONT FACE — Japanese Hagaki Stationery Frame */}
+              <div className="card-face jp-surface absolute inset-0 rounded-3xl border overflow-hidden p-5 sm:p-8 flex flex-col justify-between">
+                {/* Ultra-subtle corner Wagara motif & Kado hairline corner brackets (outside text zone) */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 jp-corner-mask jp-wagara-asanoha opacity-[0.075] dark:opacity-[0.1]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3 left-3 sm:top-4 sm:left-4 w-3.5 h-3.5 border-t-2 border-l-2 border-indigo-400/35 dark:border-indigo-400/30 rounded-tl-sm"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3 right-3 sm:top-4 sm:right-4 w-3.5 h-3.5 border-t-2 border-r-2 border-rose-400/35 dark:border-rose-400/30 rounded-tr-sm"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-3 left-3 sm:bottom-4 sm:left-4 w-3.5 h-3.5 border-b-2 border-l-2 border-teal-500/35 dark:border-teal-400/30 rounded-bl-sm"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-3 right-3 sm:bottom-4 sm:right-4 w-3.5 h-3.5 border-b-2 border-r-2 border-indigo-400/35 dark:border-indigo-400/30 rounded-br-sm"
+                />
+
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold">
+                    <span className="px-2.5 py-1 rounded-lg bg-stone-100/90 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold">
                       {current.bookShortTitle} · Bab {current.chapterNumber}
                     </span>
                     <span className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate max-w-[220px] sm:max-w-[320px]">
@@ -228,8 +250,13 @@ export function FlashcardPanel({
                   </div>
 
                   {isMastered ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
-                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+                      <span
+                        aria-hidden="true"
+                        className="font-jp inline-flex items-center justify-center w-4 h-4 rounded-[4px] border border-emerald-500/70 dark:border-emerald-400/70 text-[10px] leading-none font-extrabold"
+                      >
+                        済
+                      </span>
                       Sudah Hafal
                     </span>
                   ) : isHard ? (
@@ -240,7 +267,7 @@ export function FlashcardPanel({
                   ) : null}
                 </div>
 
-                <div className="my-auto py-6 text-center space-y-3">
+                <div className="relative z-10 my-auto py-6 text-center space-y-3">
                   <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
                     Pola Tata Bahasa #{current.itemCode ?? current.patternIndex}
                     {current.topicJp ? ` · ${current.topicJp}` : ''}
@@ -258,7 +285,7 @@ export function FlashcardPanel({
                   ) : null}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                <div className="relative z-10 flex items-center justify-between gap-2 pt-3 border-t border-stone-200/70 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
                   <span className="font-jp truncate">{current.chapterTitleJp}</span>
                   <span className="font-semibold text-indigo-600 dark:text-indigo-400 shrink-0">
                     Klik / Spasi untuk balik →
@@ -267,7 +294,7 @@ export function FlashcardPanel({
               </div>
 
               {/* BACK FACE */}
-              <div className="card-face card-face-back absolute inset-0 rounded-3xl bg-white dark:bg-slate-900 border-2 border-indigo-200 dark:border-indigo-800/80 shadow-sm p-5 sm:p-7 flex flex-col overflow-y-auto">
+              <div className="card-face card-face-back jp-surface absolute inset-0 rounded-3xl border-2 border-indigo-200/90 dark:border-indigo-800/80 p-5 sm:p-7 flex flex-col overflow-y-auto">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
                   <div className="min-w-0">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">

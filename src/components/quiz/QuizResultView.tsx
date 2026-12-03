@@ -44,7 +44,11 @@ export function QuizResultView({
   return (
     <div className="space-y-4">
       {/* Score Summary Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm text-center space-y-4">
+      <div className="relative overflow-hidden jp-surface border rounded-2xl p-6 text-center space-y-4">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 right-0 w-44 h-28 jp-corner-mask jp-wagara-shippo opacity-[0.09] dark:opacity-[0.12]"
+        />
         <div
           className={`w-14 h-14 rounded-2xl border inline-flex items-center justify-center mx-auto ${getScoreBadgeClass(score)}`}
         >
@@ -90,7 +94,7 @@ export function QuizResultView({
       </div>
 
       {/* Review List */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+      <div className="jp-surface border rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-bold text-slate-900 dark:text-slate-50">
             Pembahasan Jawaban ({displayed.length})

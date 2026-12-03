@@ -113,7 +113,7 @@ export function BunpouListPanel({
   return (
     <section aria-label="Daftar pola tata bahasa Irodori" className="space-y-4">
       {/* Search + Filters Card */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+      <div className="jp-surface border rounded-2xl p-4 space-y-3">
         <div className="flex flex-col sm:flex-row gap-2.5">
           <div className="relative flex-1">
             <Search
@@ -210,7 +210,7 @@ export function BunpouListPanel({
 
       {/* Results List */}
       {filtered.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center shadow-sm space-y-2">
+        <div className="jp-surface border rounded-2xl p-8 text-center space-y-2">
           <p className="text-base font-bold text-slate-900 dark:text-slate-50">
             Tidak ada pola yang cocok
           </p>
@@ -238,12 +238,12 @@ export function BunpouListPanel({
             return (
               <article
                 key={pattern.id}
-                className={`bg-white dark:bg-slate-900 border rounded-2xl transition-colors shadow-sm ${
+                className={`jp-surface border rounded-2xl transition-colors ${
                   isMastered
-                    ? 'border-emerald-200 dark:border-emerald-800/70'
+                    ? '!border-emerald-300/90 dark:!border-emerald-800/80'
                     : isHard
-                      ? 'border-amber-200 dark:border-amber-800/70'
-                      : 'border-slate-200 dark:border-slate-800'
+                      ? '!border-amber-300/90 dark:!border-amber-800/80'
+                      : ''
                 }`}
               >
                 <div className="p-4 flex flex-col gap-3">
