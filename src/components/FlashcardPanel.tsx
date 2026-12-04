@@ -216,7 +216,10 @@ export function FlashcardPanel({
               }`}
             >
               {/* FRONT FACE — Japanese Hagaki Stationery Frame */}
-              <div className="card-face jp-surface absolute inset-0 rounded-3xl border overflow-hidden p-5 sm:p-8 flex flex-col justify-between">
+              <div
+                aria-hidden={isFlipped}
+                className="card-face card-face-front absolute inset-0 rounded-3xl bg-[#fffefb] dark:bg-[#0f172a] border border-stone-200/90 dark:border-slate-700/80 shadow-sm overflow-hidden p-5 sm:p-8 flex flex-col justify-between"
+              >
                 {/* Ultra-subtle corner Wagara motif & Kado hairline corner brackets (outside text zone) */}
                 <span
                   aria-hidden="true"
@@ -294,7 +297,11 @@ export function FlashcardPanel({
               </div>
 
               {/* BACK FACE */}
-              <div className="card-face card-face-back jp-surface absolute inset-0 rounded-3xl border-2 border-indigo-200/90 dark:border-indigo-800/80 p-5 sm:p-7 flex flex-col overflow-y-auto">
+              <div
+                aria-hidden={!isFlipped}
+                className="card-face card-face-back absolute inset-0 rounded-3xl bg-[#fffefb] dark:bg-[#0f172a] border-2 border-indigo-200/90 dark:border-indigo-800/80 shadow-sm overflow-hidden"
+              >
+                <div className="h-full overflow-y-auto overscroll-contain p-5 sm:p-7 flex flex-col">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
                   <div className="min-w-0">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
@@ -363,6 +370,7 @@ export function FlashcardPanel({
                       </div>
                     </div>
                   ) : null}
+                </div>
                 </div>
               </div>
             </div>

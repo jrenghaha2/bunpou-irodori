@@ -335,13 +335,16 @@ test('Flashcard 3D flip CSS classes match FlashcardPanel and Space key stops pro
     'utf8'
   );
 
-  for (const cls of ['perspective-1200', 'card-flip-inner', 'is-flipped', 'card-face', 'card-face-back']) {
+  for (const cls of ['perspective-1200', 'card-flip-inner', 'is-flipped', 'card-face', 'card-face-front', 'card-face-back']) {
     assert.ok(css.includes(`.${cls}`), `src/index.css missing .${cls}`);
     assert.ok(panel.includes(cls), `FlashcardPanel.tsx missing class ${cls}`);
   }
   assert.match(css, /transform-style:\s*preserve-3d;/);
+  assert.match(css, /-webkit-transform-style:\s*preserve-3d;/);
   assert.match(css, /backface-visibility:\s*hidden;/);
+  assert.match(css, /-webkit-backface-visibility:\s*hidden;/);
   assert.match(css, /transform:\s*rotateY\(180deg\);/);
+  assert.match(css, /\.card-flip-inner\.is-flipped\s+\.card-face-front[\s\S]*visibility:\s*hidden;/);
   assert.match(panel, /e\.stopPropagation\(\);/);
   assert.match(panel, /select-text/);
   assert.doesNotMatch(panel, /select-none/);
