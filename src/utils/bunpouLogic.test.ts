@@ -216,7 +216,7 @@ test('quiz generator preserves Furigana in cloze, matches exact example translat
   };
   const target = findClozeTarget(syntheticPattern);
   assert.ok(target);
-  assert.equal(target.answer, 'みます');
+  assert.equal(target.answer, 'てみます');
   assert.equal(target.translation, 'Saya coba makan masakan ini.');
   assert.ok(target.blankedSentence.includes('{料理|りょうり}'));
   assert.ok(target.blankedSentence.includes('（　　）'));
@@ -263,6 +263,26 @@ test('quiz generator builds 10 valid questions across all 3 books including Pemu
 
 test('all 769 generated quiz questions (formula, function, cloze) across all 3 books have zero answer spoilers', () => {
   const jpCharRe = /[ぁ-んァ-ヶ一-龠]/;
+  const metalangBan = new Set([
+    '他動詞',
+    '自動詞',
+    '普通形',
+    '辞書形',
+    '可能形',
+    '受身形',
+    '読み方',
+    '書き方',
+    'はい',
+    'いいえ',
+  ]);
+
+  const getFormulaHead = (f: string) => {
+    const s = f.trim();
+    if (/^V|^Kel\.I/.test(s)) return 'V';
+    if (/^N/.test(s)) return 'N';
+    if (/^(?:イA|ナA)/.test(s)) return 'A';
+    return 'OTHER';
+  };
 
   const formulaQs = generateQuizQuestions(DATASET.allPatterns, {
     bookId: 'all',
@@ -283,12 +303,34 @@ test('all 769 generated quiz questions (formula, function, cloze) across all 3 b
       !jpCharRe.test(q.prompt),
       `Formula prompt leaked Japanese characters on ${q.id}: ${q.prompt}`
     );
+    assert.ok(
+      !/dibaca\s+["“]/i.test(q.prompt) && !(q.promptWithoutTranslation ?? q.prompt).includes('""'),
+      `Formula prompt leaked pronunciation/quote artifact on ${q.id}: ${q.prompt}`
+    );
     for (const opt of q.options) {
       assert.ok(
         !/\([^)]*[a-z]{3,}[^)]*\)/.test(opt),
         `Formula option leaked Indonesian parenthetical explanation on ${q.id}: ${opt}`
       );
+      const strippedOpt = opt.replace(
+        /akar\s+ます|coret\s+[いる]|tanpa\s+[なだ]|F\.Biasa|Kel\.I+|vokal\s+[a-z→]+|\b[a-z]→[a-z]\b/gi,
+        ''
+      );
+      assert.ok(
+        !/[a-z]{3,}/i.test(strippedOpt),
+        `Formula option leaked Indonesian hint in full-width parens/prefix on ${q.id}: ${opt}`
+      );
     }
+
+    const ansHead = getFormulaHead(q.options[q.correctIndex]);
+    const distHeads = q.options.filter((_, i) => i !== q.correctIndex).map(getFormulaHead);
+    const promptLower = (q.promptWithoutTranslation ?? q.prompt).toLowerCase();
+    assert.ok(
+      !(/kata kerja|verba/i.test(promptLower) && ansHead === 'V' && !distHeads.includes('V')) &&
+        !(/kata benda|nomina/i.test(promptLower) && ansHead === 'N' && !distHeads.includes('N')) &&
+        !(/kata sifat|adjektiva/i.test(promptLower) && ansHead === 'A' && !distHeads.includes('A')),
+      `Formula question has trivial word-class giveaway on ${q.id}: ${JSON.stringify(q.options)}`
+    );
   }
 
   const funcQs = generateQuizQuestions(DATASET.allPatterns, {
@@ -306,6 +348,29 @@ test('all 769 generated quiz questions (formula, function, cloze) across all 3 b
         !jpCharRe.test(opt),
         `Function option leaked Japanese characters on ${q.id}: ${opt}`
       );
+      assert.ok(
+        !/dibaca\s+["“]/i.test(opt) && !opt.includes('""'),
+        `Function option leaked pronunciation artifact on ${q.id}: ${opt}`
+      );
+    }
+
+    const ans = q.options[q.correctIndex];
+    const dists = q.options.filter((_, i) => i !== q.correctIndex);
+    if (/^partikel\b/i.test(ans)) {
+      assert.ok(
+        dists.some(d => /partikel/i.test(d)),
+        `Function question has particle giveaway on ${q.id}: ${q.pattern.shortPattern}`
+      );
+    }
+    if (/[か？?]$/.test(q.pattern.shortPattern.trim())) {
+      const isQ = (t: string) =>
+        /tanya|pertanyaan|menanyakan|mengajak|ajakan|meminta|menawarkan/i.test(t);
+      if (isQ(ans)) {
+        assert.ok(
+          dists.some(isQ),
+          `Function question has question-mark giveaway on ${q.id}: ${q.pattern.shortPattern}`
+        );
+      }
     }
   }
 
@@ -315,16 +380,40 @@ test('all 769 generated quiz questions (formula, function, cloze) across all 3 b
     count: 'all',
     seed: 2026,
   });
-  assert.ok(clozeQs.length >= 240);
+  assert.ok(clozeQs.length >= 255);
   for (const q of clozeQs) {
     assert.equal(q.options.length, 4);
     assert.equal(new Set(q.options).size, 4, `Duplicate cloze options on ${q.id}`);
     const ans = q.options[q.correctIndex];
     const plainBlanked = stripFuriganaMarkup(q.japanesePrompt ?? '');
     assert.ok(
-      !plainBlanked.includes(ans),
-      `Cloze blanked sentence still contained unblanked answer "${ans}" on ${q.id}: ${plainBlanked}`
+      !plainBlanked.includes('楽（　　）かった') && !plainBlanked.includes('つか（　　）い'),
+      `Cloze sliced mid-word on ${q.id}: ${plainBlanked}`
     );
+    if (ans.length >= 2) {
+      assert.ok(
+        !plainBlanked.includes(ans),
+        `Cloze blanked sentence still contained unblanked answer "${ans}" on ${q.id}: ${plainBlanked}`
+      );
+    }
+
+    const blankIdx = plainBlanked.indexOf('（　　）');
+    const before = blankIdx > 0 ? plainBlanked.slice(Math.max(0, blankIdx - 2), blankIdx) : '';
+    const after = blankIdx >= 0 ? plainBlanked.slice(blankIdx + 4, blankIdx + 8) : '';
+
+    for (let i = 0; i < q.options.length; i++) {
+      const opt = q.options[i];
+      assert.ok(!metalangBan.has(opt), `Cloze leaked metalanguage "${opt}" on ${q.id}`);
+      if (i === q.correctIndex) continue;
+      assert.ok(
+        !(before.endsWith('て') && opt.startsWith('て')) &&
+          !(before.endsWith('で') && opt.startsWith('で')) &&
+          !(after.startsWith('です') && opt.endsWith('です')) &&
+          !(after.startsWith('ます') && opt.endsWith('ます')) &&
+          !(after.startsWith('か') && opt.endsWith('か')),
+        `Cloze distractor "${opt}" causes obvious adjacent duplicate on ${q.id}: ${plainBlanked}`
+      );
+    }
   }
 });
 
