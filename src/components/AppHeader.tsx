@@ -21,6 +21,7 @@ import {
 import type { UserRole } from '../types/bunpou';
 import { canAccessAdminPanel, getRoleLabelId } from '../utils/adminRoles';
 import { BrandLogo } from './BrandLogo';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export interface AppHeaderPreferences {
   showFurigana: boolean;
@@ -63,6 +64,7 @@ interface AppHeaderProps {
   preferences: AppHeaderPreferences;
   account: AppHeaderAccount;
   backup: AppHeaderBackup;
+  onAppInstalled?: () => void;
 }
 
 function getProviderLabel(user: User): string {
@@ -80,6 +82,7 @@ export function AppHeader({
   preferences,
   account,
   backup,
+  onAppInstalled,
 }: AppHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [avatarBroken, setAvatarBroken] = useState(false);
@@ -234,6 +237,8 @@ export function AppHeader({
               <Moon className="w-4 h-4 shrink-0" aria-hidden="true" />
             )}
           </button>
+
+          <PWAInstallButton variant="header" onInstalled={onAppInstalled} />
 
           <input
             ref={fileInputRef}

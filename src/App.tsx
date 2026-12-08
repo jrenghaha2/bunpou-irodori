@@ -6,6 +6,7 @@ import { FlashcardPanel } from './components/FlashcardPanel';
 import { IrodoriBookMenu } from './components/IrodoriBookMenu';
 import { JapaneseBackdrop } from './components/JapaneseBackdrop';
 import { Modal } from './components/Modal';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProfileModal } from './components/ProfileModal';
 import { RestoreModal } from './components/RestoreModal';
 import { Sidebar } from './components/Sidebar';
@@ -324,6 +325,13 @@ export default function App() {
           onTriggerImport: backupRestore.handleTriggerImport,
           onFileSelected: backupRestore.handleFileSelected,
         }}
+        onAppInstalled={() =>
+          showToast(
+            'success',
+            'Aplikasi Terpasang',
+            'Irodori Bunpou kini bisa dibuka langsung dari layar utama perangkat Anda.'
+          )
+        }
       />
 
       <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
@@ -547,6 +555,7 @@ export default function App() {
       />
 
       <ToastBanner toast={toast} onDismiss={dismissToast} />
+      <OfflineIndicator />
     </div>
   );
 }
