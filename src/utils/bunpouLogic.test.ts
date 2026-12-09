@@ -11,11 +11,16 @@ import {
   stripFuriganaMarkup,
 } from './furiganaConverter';
 import {
+  MAX_QUIZ_SESSION_QUESTIONS,
+  conjugationVariants,
   countQuizBankSize,
+  enumerateQuestionSpecs,
+  findApplyTargets,
   findClozeTarget,
   formatChapterSelectionLabel,
   generateQuizQuestions,
 } from './quizGenerator';
+import type { BookId, ChapterNumber, QuizFocus } from '../types/bunpou';
 import { mergeProgressSets, normalizeDisjointSets } from './bunpouSync';
 
 const DATASET = IRODORI_DATASET;
@@ -415,6 +420,181 @@ test('all 769 generated quiz questions (formula, function, cloze) across all 3 b
       );
     }
   }
+});
+
+test('expanded quiz bank: every book & every focus has bank > 0 and exact parity between countQuizBankSize and generateQuizQuestions(count: all)', () => {
+  const books: BookId[] = ['introductory', 'elementary1', 'elementary2'];
+  const focuses: QuizFocus[] = ['mixed', 'cloze', 'apply', 'identify', 'formula', 'function'];
+  assert.equal(MAX_QUIZ_SESSION_QUESTIONS, 100);
+
+  for (const bookId of books) {
+    for (const focus of focuses) {
+      const bankSize = countQuizBankSize(DATASET.allPatterns, { bookId, focus });
+      assert.ok(bankSize > 0, `Expected bankSize > 0 for ${bookId}/${focus}`);
+
+      const generated = generateQuizQuestions(DATASET.allPatterns, {
+        bookId,
+        focus,
+        count: 'all',
+        seed: 2026,
+      });
+      assert.equal(
+        generated.length,
+        bankSize,
+        `countQuizBankSize (${bankSize}) !== generateQuizQuestions(all) (${generated.length}) for ${bookId}/${focus}`
+      );
+
+      // Verify zero duplicate (patternId, type, variant) in any full session
+      const seenKeys = new Set<string>();
+      for (const q of generated) {
+        const key = `${q.pattern.id}::${q.type}::${q.variant ?? 0}`;
+        assert.ok(!seenKeys.has(key), `Duplicate spec ${key} in ${bookId}/${focus}`);
+        seenKeys.add(key);
+      }
+    }
+  }
+
+  // Round-robin guarantee: 20 mixed questions from Pemula (82 patterns) must spread across 20 distinct patterns
+  const rrSample = generateQuizQuestions(DATASET.allPatterns, {
+    bookId: 'introductory',
+    focus: 'mixed',
+    count: 20,
+    seed: 1234,
+  });
+  assert.equal(rrSample.length, 20);
+  const distinctPatterns = new Set(rrSample.map(q => q.pattern.id));
+  assert.equal(distinctPatterns.size, 20, 'Round 1 should spread across 20 distinct patterns before repeating');
+});
+
+test('chapter filter strictly scopes all quiz types (including identify, apply, and multi-variant cloze) to selected chapters', () => {
+  const cases: Array<{ bookId: BookId; chapters: ChapterNumber[] }> = [
+    { bookId: 'introductory', chapters: [3, 7, 15] },
+    { bookId: 'elementary1', chapters: [2, 9, 14] },
+    { bookId: 'elementary2', chapters: [1, 6, 18] },
+  ];
+  const focuses: QuizFocus[] = ['mixed', 'cloze', 'apply', 'identify', 'formula', 'function'];
+
+  for (const { bookId, chapters } of cases) {
+    const allowedSet = new Set(chapters);
+    for (const focus of focuses) {
+      const bankSize = countQuizBankSize(DATASET.allPatterns, { bookId, chapters, focus });
+      const qs = generateQuizQuestions(DATASET.allPatterns, {
+        bookId,
+        chapters,
+        focus,
+        count: 'all',
+        seed: 77,
+      });
+      assert.equal(qs.length, bankSize, `Bank mismatch for filtered ${bookId}/${focus}`);
+      for (const q of qs) {
+        assert.equal(q.pattern.bookId, bookId);
+        assert.ok(
+          allowedSet.has(q.pattern.chapterNumber),
+          `Question ${q.id} leaked outside chapters [${chapters.join(',')}]: Bab ${q.pattern.chapterNumber}`
+        );
+      }
+    }
+  }
+});
+
+test('all identify and apply questions across all 3 books have 4 unique options, valid answers, ruby preservation, and zero spoilers', () => {
+  const metalangBan = new Set([
+    '他動詞',
+    '自動詞',
+    '普通形',
+    '辞書形',
+    '可能形',
+    '受身形',
+    '読み方',
+    '書き方',
+    'はい',
+    'いいえ',
+  ]);
+
+  // 1. Identify ("Tebak Rumus")
+  const identifyQs = generateQuizQuestions(DATASET.allPatterns, {
+    bookId: 'all',
+    focus: 'identify',
+    count: 'all',
+    seed: 2026,
+  });
+  assert.ok(identifyQs.length >= 700, `Expected >= 700 identify questions, got ${identifyQs.length}`);
+  for (const q of identifyQs) {
+    assert.equal(q.type, 'identify');
+    assert.equal(q.options.length, 4);
+    assert.equal(new Set(q.options).size, 4, `Duplicate identify options on ${q.id}`);
+    assert.ok(q.correctIndex >= 0 && q.correctIndex < 4);
+    assert.ok(q.japanesePrompt && q.japanesePrompt.length > 0, `Missing sentence on ${q.id}`);
+    assert.ok(
+      !q.prompt.includes(q.pattern.title) && !q.prompt.includes(q.pattern.shortPattern),
+      `Identify prompt leaked pattern title/shortPattern on ${q.id}: ${q.prompt}`
+    );
+    for (const opt of q.options) {
+      assert.ok(
+        !/\([^)]*[a-z]{3,}[^)]*\)/.test(opt),
+        `Identify option leaked Indonesian hint on ${q.id}: ${opt}`
+      );
+    }
+  }
+
+  // 2. Apply ("Lengkapi Kalimat — Terapkan Rumus")
+  const applyQs = generateQuizQuestions(DATASET.allPatterns, {
+    bookId: 'all',
+    focus: 'apply',
+    count: 'all',
+    seed: 2026,
+  });
+  assert.ok(applyQs.length >= 200, `Expected >= 200 apply questions, got ${applyQs.length}`);
+  let sawApplyRuby = false;
+
+  for (const q of applyQs) {
+    assert.equal(q.type, 'apply');
+    assert.equal(q.options.length, 4);
+    assert.equal(new Set(q.options).size, 4, `Duplicate apply options on ${q.id}`);
+    assert.ok(q.correctIndex >= 0 && q.correctIndex < 4);
+    assert.ok(q.japanesePrompt?.includes('（　　）'), `Missing blank in apply question ${q.id}`);
+    if (/\{[^{}|]+\|[^{}|]+\}/.test(q.japanesePrompt ?? '')) {
+      sawApplyRuby = true;
+    }
+
+    const ans = q.options[q.correctIndex];
+    assert.ok(ans.length >= 2, `Apply answer should not be a 1-char particle on ${q.id}: "${ans}"`);
+    const plainBlanked = stripFuriganaMarkup(q.japanesePrompt ?? '');
+    assert.ok(
+      !plainBlanked.includes(ans),
+      `Apply blanked sentence leaked answer "${ans}" on ${q.id}: ${plainBlanked}`
+    );
+    assert.ok(
+      !q.prompt.includes(ans),
+      `Apply prompt leaked answer "${ans}" on ${q.id}: ${q.prompt}`
+    );
+
+    const blankIdx = plainBlanked.indexOf('（　　）');
+    const before = blankIdx > 0 ? plainBlanked.slice(Math.max(0, blankIdx - 2), blankIdx) : '';
+    const after = blankIdx >= 0 ? plainBlanked.slice(blankIdx + 4, blankIdx + 8) : '';
+    for (let i = 0; i < q.options.length; i++) {
+      const opt = q.options[i];
+      assert.ok(!metalangBan.has(opt), `Apply leaked metalanguage "${opt}" on ${q.id}`);
+      if (i === q.correctIndex) continue;
+      assert.ok(
+        !(before.endsWith('て') && opt.startsWith('て')) &&
+          !(before.endsWith('で') && opt.startsWith('で')) &&
+          !(after.startsWith('です') && opt.endsWith('です')) &&
+          !(after.startsWith('ます') && opt.endsWith('ます')),
+        `Apply distractor "${opt}" caused adjacent duplicate on ${q.id}: ${plainBlanked}`
+      );
+    }
+  }
+  assert.ok(sawApplyRuby, 'Expected apply questions to preserve {漢字|かな} furigana ruby');
+
+  // Direct unit check on conjugationVariants & findApplyTargets & enumerateQuestionSpecs determinism
+  const variantsIte = conjugationVariants('いて', '書', 'ください');
+  assert.ok(variantsIte.length >= 3, `Expected >= 3 conjugation variants for いて, got ${variantsIte.length}`);
+  assert.ok(!variantsIte.includes('いて'));
+  const specsA = enumerateQuestionSpecs(DATASET.allPatterns.slice(0, 10), 'mixed', DATASET.allPatterns);
+  const specsB = enumerateQuestionSpecs(DATASET.allPatterns.slice(0, 10), 'mixed', DATASET.allPatterns);
+  assert.deepEqual(specsA, specsB, 'enumerateQuestionSpecs must be pure and deterministic');
+  assert.ok(DATASET.allPatterns.some(p => findApplyTargets(p).length > 0));
 });
 
 test('Flashcard 3D flip CSS classes match FlashcardPanel and Space key stops propagation', () => {

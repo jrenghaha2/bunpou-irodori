@@ -12,7 +12,7 @@ const ELEM2_ITEM_RE = /^elementary2-bab-([1-9]|1[0-8])-p[1-9][0-9]?$/;
 
 function buildQuizTokenRegex(bookId: string): RegExp {
   return new RegExp(
-    `^[a-zA-Z0-9_\\-]+\\|[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,3})?Z\\|(mixed|cloze|formula|function)\\|[0-9]{1,3}\\|[1-9][0-9]{0,2}\\|(100|[0-9]{1,2})\\|(all|([1-9]|1[0-8])(\\.([1-9]|1[0-8]))*)\\|(|[1-9][0-9]{0,2}:[0-2]:${bookId}-bab-([1-9]|1[0-8])-p[1-9][0-9]?:[01](:[A-Za-z0-9_\\-]{1,260})?(;[1-9][0-9]{0,2}:[0-2]:${bookId}-bab-([1-9]|1[0-8])-p[1-9][0-9]?:[01](:[A-Za-z0-9_\\-]{1,260})?)*)$`
+    `^[a-zA-Z0-9_\\-]+\\|[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,3})?Z\\|(mixed|cloze|formula|function|identify|apply)\\|[0-9]{1,3}\\|[1-9][0-9]{0,2}\\|(100|[0-9]{1,2})\\|(all|([1-9]|1[0-8])(\\.([1-9]|1[0-8]))*)\\|(|[1-9][0-9]{0,2}:[0-4](\\.[0-9])?:${bookId}-bab-([1-9]|1[0-8])-p[1-9][0-9]?:[01](:[A-Za-z0-9_\\-]{1,260})?(;[1-9][0-9]{0,2}:[0-4](\\.[0-9])?:${bookId}-bab-([1-9]|1[0-8])-p[1-9][0-9]?:[01](:[A-Za-z0-9_\\-]{1,260})?)*)$`
   );
 }
 
@@ -193,6 +193,10 @@ test('firestore.rules structural security invariants (Eight Pillars + 3-Tier RBA
   assert.match(rulesText, /\(:?\[A-Za-z0-9_\\\\-\]\{1,260\}\)\?/);
   assert.match(rulesText, /function isValidLiveQuizOptions\(arr\)/);
   assert.match(rulesText, /function isValidOptionalLiveQuizFields\(data\)/);
+  assert.match(rulesText, /\(mixed\|cloze\|formula\|function\|identify\|apply\)/);
+  assert.match(rulesText, /:\[0-4\]\(\\\\\.\[0-9\]\)\?:/);
+  assert.match(rulesText, /data\.quizLiveType in \['', 'cloze', 'formula', 'function', 'identify', 'apply'\]/);
+  assert.match(rulesText, /data\.focus in \['mixed', 'cloze', 'formula', 'function', 'identify', 'apply', 'none'\]/);
 });
 
 test('3-Tier RBAC adversarial tests: Superadmin vs Admin vs User & Email Spoofing', () => {
@@ -456,6 +460,51 @@ test('Dirty Dozen adversarial payloads on progress & quizHistory return PERMISSI
   assert.equal(validateSessions([validIntro5SegToken], 'introductory'), true);
   assert.equal(validateSessions([validIntroToken], 'elementary1'), false);
   assert.equal(validateSessions([validIntro5SegToken], 'elementary1'), false);
+
+  // New question types (3=identify, 4=apply), new focuses, and variant suffixes (.0-.9)
+  const validIdentifyVariantToken =
+    'q1700000000_id01|2026-12-09T04:00:00.000Z|identify|2|3|67|3.4|1:3:introductory-bab-3-p1:1;2:3.2:introductory-bab-4-p1:0:TjEg44GuIE4y;3:0.4:introductory-bab-4-p2:1';
+  const validApplyVariantToken =
+    'q1700000000_ap01|2026-12-09T04:00:00.000Z|apply|1|2|50|all|1:4:elementary1-bab-5-p1:1;2:4.1:elementary1-bab-6-p2:0:44GE44Gf';
+  assert.equal(validateSessions([validIdentifyVariantToken], 'introductory'), true);
+  assert.equal(validateSessions([validApplyVariantToken], 'elementary1'), true);
+  assert.equal(validateSessions([validApplyVariantToken], 'introductory'), false);
+  // Reject out-of-range typeCode (5), multi-digit variant (3.12), malformed variant (3.a / 3.), and unknown focus (order)
+  assert.equal(
+    validateSessions(
+      ['q1|2026-12-09T04:00:00.000Z|mixed|1|1|100|all|1:5:introductory-bab-3-p1:1'],
+      'introductory'
+    ),
+    false
+  );
+  assert.equal(
+    validateSessions(
+      ['q1|2026-12-09T04:00:00.000Z|identify|1|1|100|all|1:3.12:introductory-bab-3-p1:1'],
+      'introductory'
+    ),
+    false
+  );
+  assert.equal(
+    validateSessions(
+      ['q1|2026-12-09T04:00:00.000Z|apply|1|1|100|all|1:4.a:introductory-bab-3-p1:1'],
+      'introductory'
+    ),
+    false
+  );
+  assert.equal(
+    validateSessions(
+      ['q1|2026-12-09T04:00:00.000Z|apply|1|1|100|all|1:4.:introductory-bab-3-p1:1'],
+      'introductory'
+    ),
+    false
+  );
+  assert.equal(
+    validateSessions(
+      ['q1|2026-12-09T04:00:00.000Z|order|1|1|100|all|1:3:introductory-bab-3-p1:1'],
+      'introductory'
+    ),
+    false
+  );
   // Reject XSS, separator smuggling, padding, spaces, and >260 char overflow in 5th segment
   assert.equal(
     validateSessions(
@@ -539,7 +588,7 @@ function validateOptionalLiveQuizFields(data: Record<string, unknown>): boolean 
   if (
     'quizLiveType' in data &&
     (typeof data.quizLiveType !== 'string' ||
-      !['', 'cloze', 'formula', 'function'].includes(data.quizLiveType))
+      !['', 'cloze', 'formula', 'function', 'identify', 'apply'].includes(data.quizLiveType))
   ) {
     return false;
   }
@@ -649,6 +698,8 @@ test('LiveActivity live quiz question & answer fields enforce strict bounds and 
 
   assert.equal(validateOptionalLiveQuizFields(validWaiting), true);
   assert.equal(validateOptionalLiveQuizFields(validAnswered), true);
+  assert.equal(validateOptionalLiveQuizFields({ ...validWaiting, quizLiveType: 'identify' }), true);
+  assert.equal(validateOptionalLiveQuizFields({ ...validWaiting, quizLiveType: 'apply' }), true);
   assert.equal(validateOptionalLiveQuizFields(validIdle), true);
   // Legacy docs without the optional fields remain valid
   assert.equal(validateOptionalLiveQuizFields({ uid: 'u1' }), true);

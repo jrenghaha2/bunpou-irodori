@@ -11,7 +11,7 @@ Aplikasi web interaktif berbahasa Indonesia untuk mempelajari tata bahasa Jepang
 
 - **Kartu Hafalan 3D (Flashcard)**: Animasi flip 3D, pintasan keyboard (`Spasi`, `←`/`→`, `H` Hafal, `U` Sulit), filter status (*Semua / Belum Hafal / Tanda Sulit*), dan acak dek.
 - **Daftar Bunpou & Pencarian Instan**: Pencarian cepat terindeks berdasarkan pola, rumus, fungsi, hiragana/kanji, maupun terjemahan Indonesia, lengkap dengan kode warna rumus dan audio pelafalan Jepang (Web Speech API `ja-JP`).
-- **Kuis Latihan (JFT-Basic / JLPT)**: Pilihan ganda Rumpang (*Cloze* dengan Furigana terjaga), Rumus Penyambungan, Fungsi Pola, dan Campuran — dilengkapi statistik skor dan riwayat 15 sesi terakhir.
+- **Kuis Latihan (JFT-Basic / JLPT)**: Bank **2.699 soal** pilihan ganda 4 opsi lintas 3 buku (**Pemula 832 · Dasar 1 936 · Dasar 2 931**, maks 100 soal/sesi) dengan 5 tipe soal — **Isian Rumpang** (*Cloze* multi-varian dengan Furigana terjaga), **Terapkan Rumus** (lengkapi bentuk konjugasi/pola), **Tebak Rumus** (identifikasi rumus dari kalimat contoh), **Rumus Penyambungan**, **Fungsi & Makna**, serta mode **Campuran** (sebaran merata lintas bab) — dilengkapi statistik skor dan riwayat 15 sesi terakhir.
 - **Sinkronisasi Cloud & Mode Offline**: Login Google / GitHub / Email via Firebase Auth untuk sinkronisasi progres & riwayat kuis lintas perangkat, serta **Backup / Restore JSON** lokal yang tetap tersedia baik saat login maupun tamu.
 - **Tema Terang & Gelap** serta toggle **Furigana** global.
 

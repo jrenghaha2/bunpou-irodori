@@ -209,6 +209,8 @@ export function getBookLabelId(bookId: BookId): string {
 export function getQuizFocusLabelId(focus: QuizFocus | 'none'): string {
   if (focus === 'mixed') return 'Campuran';
   if (focus === 'cloze') return 'Isian Rumpang';
+  if (focus === 'apply') return 'Terapkan Rumus';
+  if (focus === 'identify') return 'Tebak Rumus';
   if (focus === 'formula') return 'Rumus Penyambungan';
   if (focus === 'function') return 'Fungsi & Makna';
   return 'Umum';
@@ -229,6 +231,8 @@ export function truncateText(text: string, maxLen: number): string {
 
 export function getQuizQuestionTypeLabelId(type: QuizQuestionType): string {
   if (type === 'cloze') return 'Isian Rumpang';
+  if (type === 'apply') return 'Terapkan Rumus';
+  if (type === 'identify') return 'Tebak Rumus';
   if (type === 'formula') return 'Rumus Penyambungan';
   return 'Fungsi & Makna';
 }

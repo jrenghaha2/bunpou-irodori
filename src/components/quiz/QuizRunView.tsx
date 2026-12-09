@@ -79,6 +79,15 @@ export function QuizRunView({
 
       {/* Question Prompt */}
       <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 p-4 sm:p-5 space-y-3">
+        {question.type === 'apply' ? (
+          <div className="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/70 p-3 space-y-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+              Petunjuk Rumus Bunpou
+            </p>
+            <FormulaDisplay formulas={question.pattern.formulas} compact />
+          </div>
+        ) : null}
+
         <p className="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-100 leading-relaxed">
           {showTranslation ? question.prompt : (question.promptWithoutTranslation ?? question.prompt)}
         </p>
@@ -93,7 +102,7 @@ export function QuizRunView({
             </p>
             {answered && question.japaneseFull ? (
               <AudioButton text={question.japaneseFull} label="Dengar" />
-            ) : question.type !== 'cloze' && question.japaneseFull ? (
+            ) : question.type !== 'cloze' && question.type !== 'apply' && question.japaneseFull ? (
               <AudioButton text={question.japaneseFull} label="Dengar" />
             ) : null}
           </div>

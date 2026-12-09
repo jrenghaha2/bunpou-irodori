@@ -123,12 +123,13 @@ export interface RubySegment {
   reading?: string;
 }
 
-export type QuizFocus = 'mixed' | 'cloze' | 'formula' | 'function';
-export type QuizQuestionType = 'cloze' | 'formula' | 'function';
+export type QuizFocus = 'mixed' | 'cloze' | 'formula' | 'function' | 'identify' | 'apply';
+export type QuizQuestionType = 'cloze' | 'formula' | 'function' | 'identify' | 'apply';
 
 export interface QuizQuestion {
   id: string;
   type: QuizQuestionType;
+  variant?: number;
   pattern: BunpouPattern;
   prompt: string;
   promptWithoutTranslation?: string;
@@ -151,6 +152,7 @@ export interface QuizRecord {
 export interface QuizAnswerSnapshot {
   no: number;
   type: QuizQuestionType;
+  variant?: number;
   correct: boolean;
   patternId: string;
   chapterNumber?: ChapterNumber;

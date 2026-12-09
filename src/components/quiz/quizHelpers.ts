@@ -1,13 +1,18 @@
 import type { QuizFocus, QuizQuestionType } from '../../types/bunpou';
+import { MAX_QUIZ_SESSION_QUESTIONS } from '../../utils/quizGenerator';
+
+export { MAX_QUIZ_SESSION_QUESTIONS };
 
 export type QuizCountOption = number | 'all';
 
-export const QUIZ_COUNT_PRESETS = [5, 10, 20] as const;
+export const QUIZ_COUNT_PRESETS = [5, 10, 20, 30, 50] as const;
 
 export const QUIZ_COUNT_OPTIONS: readonly { value: QuizCountOption; label: string }[] = [
   { value: 5, label: '5 Soal' },
   { value: 10, label: '10 Soal' },
   { value: 20, label: '20 Soal' },
+  { value: 30, label: '30 Soal' },
+  { value: 50, label: '50 Soal' },
   { value: 'all', label: 'Semua' },
 ] as const;
 
@@ -19,7 +24,7 @@ export const QUIZ_FOCUS_OPTIONS: readonly {
   {
     id: 'mixed',
     label: 'Campuran (JFT/JLPT)',
-    desc: 'Gabungan rumpang partikel, rumus penyambungan, dan fungsi.',
+    desc: 'Gabungan semua tipe: rumpang, terapkan rumus, tebak rumus, dan fungsi.',
   },
   {
     id: 'cloze',
@@ -27,9 +32,19 @@ export const QUIZ_FOCUS_OPTIONS: readonly {
     desc: 'Lengkapi partikel atau akhiran pada contoh kalimat asli.',
   },
   {
+    id: 'apply',
+    label: 'Terapkan Rumus',
+    desc: 'Lengkapi konjugasi kalimat berbekal petunjuk rumus bunpou.',
+  },
+  {
+    id: 'identify',
+    label: 'Tebak Rumus',
+    desc: 'Kenali rumus bunpou yang dipakai di dalam sebuah kalimat Jepang.',
+  },
+  {
     id: 'formula',
     label: 'Rumus Penyambungan',
-    desc: 'Cocokkan pola bunpou dengan rumus konjugasi yang benar.',
+    desc: 'Cocokkan deskripsi fungsi dengan rumus penyambungan yang tepat.',
   },
   {
     id: 'function',
@@ -42,6 +57,10 @@ export function getFocusLabel(focus: QuizFocus): string {
   switch (focus) {
     case 'cloze':
       return 'Isian Rumpang';
+    case 'apply':
+      return 'Terapkan Rumus';
+    case 'identify':
+      return 'Tebak Rumus';
     case 'formula':
       return 'Rumus';
     case 'function':
@@ -55,6 +74,10 @@ export function getQuestionTypeLabel(type: QuizQuestionType): string {
   switch (type) {
     case 'cloze':
       return 'Isian Rumpang';
+    case 'apply':
+      return 'Lengkapi Kalimat (Terapkan Rumus)';
+    case 'identify':
+      return 'Tebak Rumus';
     case 'formula':
       return 'Rumus Penyambungan';
     case 'function':

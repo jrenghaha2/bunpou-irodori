@@ -3,6 +3,7 @@ import { Check, Play } from 'lucide-react';
 import type { BookData, ChapterNumber, QuizFocus } from '../../types/bunpou';
 import { formatChapterSelectionLabel } from '../../utils/quizGenerator';
 import {
+  MAX_QUIZ_SESSION_QUESTIONS,
   QUIZ_COUNT_OPTIONS,
   QUIZ_COUNT_PRESETS,
   QUIZ_FOCUS_OPTIONS,
@@ -56,15 +57,19 @@ export function QuizSetupView({
     questionCount !== 'all' &&
     !QUIZ_COUNT_PRESETS.includes(questionCount as (typeof QUIZ_COUNT_PRESETS)[number]);
 
+  const sessionCap = Math.min(bankSize, MAX_QUIZ_SESSION_QUESTIONS);
+
   const effectiveCount =
     bankSize <= 0
       ? 0
       : questionCount === 'all'
-        ? bankSize
-        : Math.max(1, Math.min(questionCount, bankSize));
+        ? sessionCap
+        : Math.max(1, Math.min(questionCount, sessionCap));
 
-  const exceedsBank =
-    questionCount !== 'all' && bankSize > 0 && questionCount > bankSize;
+  const exceedsSessionCap =
+    questionCount !== 'all' && sessionCap > 0 && questionCount > sessionCap;
+  const allCappedAtSessionLimit =
+    questionCount === 'all' && bankSize > MAX_QUIZ_SESSION_QUESTIONS;
 
   const handleManualInputChange = (raw: string) => {
     const digitsOnly = raw.replace(/[^0-9]/g, '').slice(0, 3);
@@ -89,7 +94,7 @@ export function QuizSetupView({
       setManualDraft('1');
       return 1;
     }
-    const clamped = bankSize > 0 ? Math.min(parsed, bankSize) : parsed;
+    const clamped = sessionCap > 0 ? Math.min(parsed, sessionCap) : Math.min(parsed, MAX_QUIZ_SESSION_QUESTIONS);
     onSelectCount(clamped);
     setManualDraft(String(clamped));
     return clamped;
@@ -186,7 +191,7 @@ export function QuizSetupView({
         <p className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
           Jenis Latihan
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {QUIZ_FOCUS_OPTIONS.map(opt => {
             const active = focus === opt.id;
             return (
@@ -259,9 +264,9 @@ export function QuizSetupView({
               <button
                 type="button"
                 aria-label="Kurangi jumlah soal"
-                disabled={bankSize <= 0 || effectiveCount <= 1}
+                disabled={sessionCap <= 0 || effectiveCount <= 1}
                 onClick={() => {
-                  const base = questionCount === 'all' ? bankSize : effectiveCount;
+                  const base = questionCount === 'all' ? sessionCap : effectiveCount;
                   onSelectCount(Math.max(1, base - 1));
                 }}
                 className="w-9 h-9 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-base inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
@@ -275,7 +280,7 @@ export function QuizSetupView({
                 pattern="[0-9]*"
                 autoComplete="off"
                 value={manualDraft}
-                placeholder={bankSize > 0 ? `1–${bankSize}` : '0'}
+                placeholder={sessionCap > 0 ? `1–${sessionCap}` : '0'}
                 aria-label="Jumlah soal manual"
                 onFocus={e => e.currentTarget.select()}
                 onChange={e => handleManualInputChange(e.target.value)}
@@ -283,7 +288,7 @@ export function QuizSetupView({
                   commitManualInput();
                 }}
                 onKeyDown={e => {
-                  if (e.key === 'Enter' && bankSize > 0) {
+                  if (e.key === 'Enter' && sessionCap > 0) {
                     e.preventDefault();
                     const resolved = commitManualInput();
                     onStartQuiz(resolved);
@@ -298,17 +303,17 @@ export function QuizSetupView({
               <button
                 type="button"
                 aria-label="Tambah jumlah soal"
-                disabled={bankSize <= 0 || effectiveCount >= bankSize}
+                disabled={sessionCap <= 0 || effectiveCount >= sessionCap}
                 onClick={() => {
-                  const base = questionCount === 'all' ? bankSize : effectiveCount;
-                  onSelectCount(Math.min(bankSize, base + 1));
+                  const base = questionCount === 'all' ? sessionCap : effectiveCount;
+                  onSelectCount(Math.min(sessionCap, base + 1));
                 }}
                 className="w-9 h-9 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-base inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 +
               </button>
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                soal (maks. {bankSize})
+                soal (maks {MAX_QUIZ_SESSION_QUESTIONS} / sesi)
               </span>
             </div>
           </div>
@@ -319,11 +324,13 @@ export function QuizSetupView({
               {bankSize}
             </strong>{' '}
             soal{' '}
-            {exceedsBank
-              ? `(dibatasi ke ${bankSize} soal sesuai bank tersedia)`
-              : effectiveCount > 0
-                ? `(akan dimulai ${effectiveCount} soal)`
-                : ''}
+            {allCappedAtSessionLimit
+              ? `(opsi Semua mengambil ${sessionCap} soal · maks ${MAX_QUIZ_SESSION_QUESTIONS} / sesi)`
+              : exceedsSessionCap
+                ? `(dibatasi ke ${sessionCap} soal · maks ${MAX_QUIZ_SESSION_QUESTIONS} / sesi)`
+                : effectiveCount > 0
+                  ? `(akan dimulai ${effectiveCount} soal)`
+                  : ''}
           </p>
         </div>
 

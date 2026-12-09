@@ -12,7 +12,8 @@ import { BOOK_CHAPTER_RANGES } from '../types/bunpou';
 import { BOOK_STORAGE_KEYS } from './bunpouSync';
 import {
   calculateQuizScore,
-  findClozeTarget,
+  findApplyTargets,
+  findClozeTargets,
   formatChapterSelectionLabel,
   formatCleanFormula,
   sanitizeIndonesianClue,
@@ -33,13 +34,30 @@ const TYPE_TO_CODE: Record<QuizQuestionType, string> = {
   cloze: '0',
   formula: '1',
   function: '2',
+  identify: '3',
+  apply: '4',
 };
 
 const CODE_TO_TYPE: Record<string, QuizQuestionType> = {
   '0': 'cloze',
   '1': 'formula',
   '2': 'function',
+  '3': 'identify',
+  '4': 'apply',
 };
+
+const TYPE_CODE_RE = /^([0-4])(?:\.([0-9]))?$/;
+
+function isValidQuizFocus(raw: unknown): raw is QuizFocus {
+  return (
+    raw === 'mixed' ||
+    raw === 'cloze' ||
+    raw === 'formula' ||
+    raw === 'function' ||
+    raw === 'identify' ||
+    raw === 'apply'
+  );
+}
 
 const BASE64URL_RE = /^[A-Za-z0-9_-]{1,260}$/;
 
@@ -166,10 +184,29 @@ export function buildQuizAnswerSnapshots(records: readonly QuizRecord[]): QuizAn
     .sort((a, b) => a.no - b.no)
     .map(rec => {
       const pat = rec.question.pattern;
-      const cloze = rec.question.type === 'cloze' ? findClozeTarget(pat) : null;
+      const variant =
+        typeof rec.question.variant === 'number' &&
+        Number.isInteger(rec.question.variant) &&
+        rec.question.variant >= 0 &&
+        rec.question.variant <= 9
+          ? rec.question.variant
+          : 0;
+      const clozeTargets = rec.question.type === 'cloze' ? findClozeTargets(pat) : [];
+      const applyTargets = rec.question.type === 'apply' ? findApplyTargets(pat) : [];
+      const target =
+        rec.question.type === 'cloze'
+          ? (clozeTargets[variant] ?? clozeTargets[0] ?? null)
+          : rec.question.type === 'apply'
+            ? (applyTargets[variant] ?? applyTargets[0] ?? null)
+            : null;
+      const identifyExample =
+        rec.question.type === 'identify'
+          ? (pat.examples[variant] ?? pat.examples[0])
+          : undefined;
       return {
         no: rec.no,
         type: rec.question.type,
+        variant,
         correct: rec.isCorrect,
         patternId: pat.id,
         chapterNumber: pat.chapterNumber,
@@ -181,11 +218,16 @@ export function buildQuizAnswerSnapshots(records: readonly QuizRecord[]): QuizAn
         chosenLabel: rec.chosenLabel,
         promptText: rec.question.promptWithoutTranslation ?? rec.question.prompt,
         clozePromptJp:
-          rec.question.type === 'cloze'
-            ? rec.question.japanesePrompt ?? cloze?.blankedSentence
+          rec.question.type === 'cloze' || rec.question.type === 'apply'
+            ? rec.question.japanesePrompt ?? target?.blankedSentence
             : undefined,
-        exampleJp: rec.question.japaneseFull ?? cloze?.fullSentence ?? pat.examples[0]?.japanese,
-        translationId: cloze?.translation ?? pat.examples[0]?.translation,
+        exampleJp:
+          rec.question.japaneseFull ??
+          target?.fullSentence ??
+          identifyExample?.japanese ??
+          pat.examples[0]?.japanese,
+        translationId:
+          target?.translation ?? identifyExample?.translation ?? pat.examples[0]?.translation,
       };
     });
 }
@@ -212,7 +254,7 @@ export function loadQuizHistory(
           typeof e.total === 'number' &&
           e.total > 0 &&
           typeof e.score === 'number' &&
-          (e.focus === 'mixed' || e.focus === 'cloze' || e.focus === 'formula' || e.focus === 'function')
+          isValidQuizFocus(e.focus)
         );
       })
       .slice(0, MAX_QUIZ_HISTORY_ENTRIES);
@@ -339,10 +381,19 @@ export function encodeQuizSessionToken(entry: QuizSessionHistoryEntry): string {
     .filter(a => Number.isInteger(a.no) && a.no >= 1 && a.no <= 999 && bookPatternRegex.test(a.patternId))
     .slice(0, 120);
 
-  // Build 4-segment base items first so we know the guaranteed minimum length for all remaining items
-  const baseSegments = validAnswers.map(
-    a => `${a.no}:${TYPE_TO_CODE[a.type] ?? '0'}:${a.patternId}:${a.correct ? '1' : '0'}`
-  );
+  // Build 4-segment base items first so we know the guaranteed minimum length for all remaining items.
+  // Encode variant as `<digit>.<variant>` when variant is 1..9, or plain `<digit>` when 0.
+  const baseSegments = validAnswers.map(a => {
+    const baseCode = TYPE_TO_CODE[a.type] ?? '0';
+    const variantSuffix =
+      typeof a.variant === 'number' &&
+      Number.isInteger(a.variant) &&
+      a.variant >= 1 &&
+      a.variant <= 9
+        ? `.${a.variant}`
+        : '';
+    return `${a.no}:${baseCode}${variantSuffix}:${a.patternId}:${a.correct ? '1' : '0'}`;
+  });
   // Precompute suffix length needed for all remaining 4-segment items (including ';' separators)
   const suffixBaseLen = new Array<number>(baseSegments.length + 1).fill(0);
   for (let i = baseSegments.length - 1; i >= 0; i--) {
@@ -382,7 +433,8 @@ export function encodeQuizSessionToken(entry: QuizSessionHistoryEntry): string {
 
 function reconstructQuestionDetails(
   qType: QuizQuestionType,
-  pat: BunpouPattern
+  pat: BunpouPattern,
+  variant = 0
 ): {
   promptText: string;
   clozePromptJp?: string;
@@ -391,13 +443,36 @@ function reconstructQuestionDetails(
   expectedLabel: string;
 } {
   if (qType === 'cloze') {
-    const cloze = findClozeTarget(pat);
+    const targets = findClozeTargets(pat);
+    const cloze = targets[variant] ?? targets[0] ?? null;
     return {
       promptText: 'Lengkapi bagian rumpang pada kalimat berikut sesuai konteks maknanya.',
       clozePromptJp: cloze?.blankedSentence,
       exampleJp: cloze?.fullSentence ?? pat.examples[0]?.japanese,
       translationId: cloze?.translation ?? pat.examples[0]?.translation,
       expectedLabel: cloze?.answer ?? pat.shortPattern,
+    };
+  }
+
+  if (qType === 'apply') {
+    const targets = findApplyTargets(pat);
+    const target = targets[variant] ?? targets[0] ?? null;
+    return {
+      promptText: 'Terapkan rumus bunpou di atas untuk melengkapi bagian rumpang pada kalimat berikut.',
+      clozePromptJp: target?.blankedSentence,
+      exampleJp: target?.fullSentence ?? pat.examples[0]?.japanese,
+      translationId: target?.translation ?? pat.examples[0]?.translation,
+      expectedLabel: target?.answer ?? pat.shortPattern,
+    };
+  }
+
+  if (qType === 'identify') {
+    const ex = pat.examples[variant] ?? pat.examples[0];
+    return {
+      promptText: 'Rumus bunpou mana yang dipakai pada kalimat ini?',
+      exampleJp: ex?.japanese,
+      translationId: ex?.translation,
+      expectedLabel: formatCleanFormula(pat.formulas[0] ?? pat.title) || pat.title,
     };
   }
 
@@ -429,12 +504,7 @@ export function decodeQuizSessionToken(
   if (parts.length !== 8) return null;
   const [id, completedAt, focusRaw, correctStr, totalStr, scoreStr, scopeCode, answersPacked] = parts;
 
-  if (
-    focusRaw !== 'mixed' &&
-    focusRaw !== 'cloze' &&
-    focusRaw !== 'formula' &&
-    focusRaw !== 'function'
-  ) {
+  if (!isValidQuizFocus(focusRaw)) {
     return null;
   }
 
@@ -464,14 +534,17 @@ export function decodeQuizSessionToken(
     for (const seg of answersPacked.split(';')) {
       const segParts = seg.split(':');
       if (segParts.length !== 4 && segParts.length !== 5) continue;
-      const [noStr, typeCode, patternId, bit, chosenB64] = segParts;
+      const [noStr, typeCodeRaw, patternId, bit, chosenB64] = segParts;
       const no = Number(noStr);
-      const qType = CODE_TO_TYPE[typeCode];
+      const typeMatch = TYPE_CODE_RE.exec(typeCodeRaw);
+      if (!typeMatch) continue;
+      const qType = CODE_TO_TYPE[typeMatch[1]];
+      const variant = typeMatch[2] !== undefined ? Number(typeMatch[2]) : 0;
       const pat = patternById.get(patternId);
       if (!Number.isFinite(no) || !qType || !pat) continue;
       const isCorrect = bit === '1';
 
-      const details = reconstructQuestionDetails(qType, pat);
+      const details = reconstructQuestionDetails(qType, pat, variant);
       let chosenLabel: string;
       if (isCorrect) {
         chosenLabel = details.expectedLabel;
@@ -485,6 +558,7 @@ export function decodeQuizSessionToken(
       answers.push({
         no,
         type: qType,
+        variant,
         correct: isCorrect,
         patternId: pat.id,
         chapterNumber: pat.chapterNumber,

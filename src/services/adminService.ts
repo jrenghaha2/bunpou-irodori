@@ -85,7 +85,16 @@ function normalizeEventType(raw: unknown): ActivityEventType {
 }
 
 function normalizeEventFocus(raw: unknown): QuizFocus | 'none' {
-  if (raw === 'mixed' || raw === 'cloze' || raw === 'formula' || raw === 'function') return raw;
+  if (
+    raw === 'mixed' ||
+    raw === 'cloze' ||
+    raw === 'formula' ||
+    raw === 'function' ||
+    raw === 'identify' ||
+    raw === 'apply'
+  ) {
+    return raw;
+  }
   return 'none';
 }
 
@@ -95,7 +104,15 @@ function clampInt(val: unknown, min: number, max: number): number {
 }
 
 function normalizeQuizLiveType(raw: unknown): QuizQuestionType | '' {
-  if (raw === 'cloze' || raw === 'formula' || raw === 'function') return raw;
+  if (
+    raw === 'cloze' ||
+    raw === 'formula' ||
+    raw === 'function' ||
+    raw === 'identify' ||
+    raw === 'apply'
+  ) {
+    return raw;
+  }
   return '';
 }
 

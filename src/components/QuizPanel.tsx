@@ -12,6 +12,7 @@ import {
   countQuizBankSize,
   formatChapterSelectionLabel,
   generateQuizQuestions,
+  MAX_QUIZ_SESSION_QUESTIONS,
 } from '../utils/quizGenerator';
 import { buildQuizAnswerSnapshots, type RecordQuizSessionInput } from '../utils/quizStats';
 import { QuizAnswerHistoryModal } from './quiz/QuizAnswerHistoryModal';
@@ -115,8 +116,10 @@ export function QuizPanel({
 
   const startQuiz = (overrideCount?: QuizCountOption) => {
     const activeCount = overrideCount ?? questionCount;
+    const sessionCap = Math.min(bankSize, MAX_QUIZ_SESSION_QUESTIONS);
     const resolvedCount =
-      activeCount === 'all' ? 'all' : Math.max(1, Math.min(activeCount, bankSize));
+      activeCount === 'all' ? sessionCap : Math.max(1, Math.min(activeCount, sessionCap));
+    if (resolvedCount <= 0) return;
     const generated = generateQuizQuestions(allPatterns, {
       bookId: book.id,
       chapters: selectedChapters,

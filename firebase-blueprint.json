@@ -102,7 +102,7 @@
         },
         "sessions": {
           "type": "array",
-          "description": "Up to 15 compact pure-ASCII quiz session reference tokens (<= 16000 chars each, supporting 4-segment legacy items and optional 5th Base64URL chosen-answer segment <= 260 chars)."
+          "description": "Up to 15 compact pure-ASCII quiz session reference tokens (<= 16000 chars each, supporting 5 question types 0-4 with optional .0-.9 variant suffix, legacy 4-segment items, and optional 5th Base64URL chosen-answer segment <= 260 chars)."
         },
         "createdAt": {
           "type": "string",
@@ -185,7 +185,7 @@
         },
         "quizLiveType": {
           "type": "string",
-          "enum": ["", "cloze", "formula", "function"],
+          "enum": ["", "cloze", "formula", "function", "identify", "apply"],
           "description": "Optional active live quiz question type (empty string when idle)."
         },
         "quizLiveChapter": {
@@ -329,7 +329,7 @@
         },
         "focus": {
           "type": "string",
-          "enum": ["mixed", "cloze", "formula", "function", "none"],
+          "enum": ["mixed", "cloze", "formula", "function", "identify", "apply", "none"],
           "description": "Quiz focus mode or none for non-quiz events."
         },
         "correct": {

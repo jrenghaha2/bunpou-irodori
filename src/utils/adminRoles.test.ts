@@ -13,6 +13,7 @@ import {
   filterAdminUsers,
   formatRelativeTimeId,
   getLiveOptionVisualState,
+  getQuizFocusLabelId,
   getQuizQuestionTypeLabelId,
   hasLiveQuizQuestion,
   resolveEffectiveRole,
@@ -316,8 +317,12 @@ test('computeUserDetailStats and real-time authoritative resolveUserMetrics work
   assert.equal(stats.bestScore, 100);
 
   assert.equal(getQuizQuestionTypeLabelId('cloze'), 'Isian Rumpang');
+  assert.equal(getQuizQuestionTypeLabelId('apply'), 'Terapkan Rumus');
+  assert.equal(getQuizQuestionTypeLabelId('identify'), 'Tebak Rumus');
   assert.equal(getQuizQuestionTypeLabelId('formula'), 'Rumus Penyambungan');
   assert.equal(getQuizQuestionTypeLabelId('function'), 'Fungsi & Makna');
+  assert.equal(getQuizFocusLabelId('identify'), 'Tebak Rumus');
+  assert.equal(getQuizFocusLabelId('apply'), 'Terapkan Rumus');
 
   // Authoritative real-time modal snapshot overrides stale liveActivity (even when user un-marks Hafal)
   const now = 1_700_000_000_000;

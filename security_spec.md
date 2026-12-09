@@ -31,18 +31,18 @@
 1. **Master Gate**: All operations require `/users/{userId}` to exist (`exists(...)`), evaluated after all cheap static checks.
 2. **Read Access**: `get` permitted for `isOwner(userId) || isAdminOrSuperAdmin()`; `list` remains `false`.
 3. **Write Access**: Strictly `isVerifiedUser() && isOwner(userId)` — even Admins and Superadmins cannot tamper with another learner's study progress or quiz history!
-4. **Strict Validation**: Per-book pattern ID regexes, disjointness, uniqueness, and element-wise quiz session token validation (`<= 16000` chars per token; backward-compatible 4-segment `no:typeCode:patternId:isCorrectBit` and optional 5th Base64URL distractor segment `:[A-Za-z0-9_-]{1,260}` strictly rejecting XSS, separators, whitespace, and overflow) preserved intact.
+4. **Strict Validation**: Per-book pattern ID regexes, disjointness, uniqueness, and element-wise quiz session token validation (`<= 16000` chars per token; focuses `mixed|cloze|formula|function|identify|apply`; backward-compatible 4-segment `no:typeCode:patternId:isCorrectBit` with `typeCode` matching `[0-4](\.[0-9])?` for 5 question types and optional single-digit variant, plus optional 5th Base64URL distractor segment `:[A-Za-z0-9_-]{1,260}` strictly rejecting XSS, separators, whitespace, and overflow) preserved intact.
 
 ### C. `/liveActivity/{userId}` (`LiveActivity`)
 1. **Master Gate**: Create and update require `/users/{userId}` to exist.
 2. **Read Access**: `get` limited to `isOwner(userId) || isAdminOrSuperAdmin()`; `list` strictly limited to `isAdminOrSuperAdmin() && request.query.limit <= 100`.
-3. **Write Access**: Strictly `isVerifiedUser() && isOwner(userId)` with full schema/type/range/enum validation, `email` token binding, and server timestamps (`request.time`). Optional live quiz inspection fields (`quizLiveType`, `quizLiveChapter` 0–18, `quizLivePatternTitle` <= 120, `quizLivePrompt` <= 320, `quizLiveJapanese` <= 400, `quizLiveOptions` strictly 0 or 4 strings each <= 220 via element-wise checks, `quizLiveCorrectIndex` -1..3, `quizLiveChosenIndex` -1..3 with cross-field consistency) are strictly validated on create and update.
+3. **Write Access**: Strictly `isVerifiedUser() && isOwner(userId)` with full schema/type/range/enum validation, `email` token binding, and server timestamps (`request.time`). Optional live quiz inspection fields (`quizLiveType` in `['', 'cloze', 'formula', 'function', 'identify', 'apply']`, `quizLiveChapter` 0–18, `quizLivePatternTitle` <= 120, `quizLivePrompt` <= 320, `quizLiveJapanese` <= 400, `quizLiveOptions` strictly 0 or 4 strings each <= 220 via element-wise checks, `quizLiveCorrectIndex` -1..3, `quizLiveChosenIndex` -1..3 with cross-field consistency) are strictly validated on create and update.
 4. **No Client Delete**: `allow delete: if false;`.
 
 ### D. `/activityEvents/{eventId}` (`ActivityEvent`)
 1. **Master Gate**: Create requires `/users/$(request.auth.uid)` to exist.
 2. **Read Access**: `get` and `list` (with `request.query.limit <= 100`) strictly limited to `isAdminOrSuperAdmin()`.
-3. **Immutable Append-Only Log**: `create` strictly limited to verified owner (`incoming().uid == request.auth.uid`) with full schema/type/range/enum validation and `createdAt == request.time`. `update` and `delete` are permanently `false`.
+3. **Immutable Append-Only Log**: `create` strictly limited to verified owner (`incoming().uid == request.auth.uid`) with full schema/type/range/enum validation (`focus` in `['mixed', 'cloze', 'formula', 'function', 'identify', 'apply', 'none']`, `correct`/`total` 0–300) and `createdAt == request.time`. `update` and `delete` are permanently `false`.
 
 ## 3. The "Dirty Dozen" + RBAC Adversarial Payloads (`firestore.rules.test.ts`)
 1. **Unauthenticated Access**: `auth = null` attempting read/write on `/users`, `/liveActivity`, `/activityEvents`, or subcollections -> `PERMISSION_DENIED`.

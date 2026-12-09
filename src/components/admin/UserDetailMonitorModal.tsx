@@ -906,7 +906,7 @@ export function UserDetailMonitorModal({
                                         </p>
                                       ) : null}
 
-                                      {ans.type === 'cloze' && ans.clozePromptJp ? (
+                                      {(ans.type === 'cloze' || ans.type === 'apply') && ans.clozePromptJp ? (
                                         <p className="text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 leading-relaxed">
                                           <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 mr-1.5">
                                             Soal:
@@ -921,7 +921,9 @@ export function UserDetailMonitorModal({
                                       {ans.exampleJp ? (
                                         <p className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed">
                                           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1.5">
-                                            {ans.type === 'cloze' ? 'Kalimat Lengkap:' : 'Contoh:'}
+                                            {ans.type === 'cloze' || ans.type === 'apply'
+                                              ? 'Kalimat Lengkap:'
+                                              : 'Contoh:'}
                                           </span>
                                           <JapaneseText
                                             text={ans.exampleJp}
