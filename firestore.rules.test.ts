@@ -192,7 +192,10 @@ test('firestore.rules structural security invariants (Eight Pillars + 3-Tier RBA
   assert.match(rulesText, /val\.size\(\) <= 16000/);
   assert.match(rulesText, /\(:?\[A-Za-z0-9_\\\\-\]\{1,260\}\)\?/);
   assert.match(rulesText, /function isValidLiveQuizOptions\(arr\)/);
+  assert.match(rulesText, /function isValidLiveQuizHistoryItem\(item\)/);
+  assert.match(rulesText, /function isValidLiveQuizHistory\(arr\)/);
   assert.match(rulesText, /function isValidOptionalLiveQuizFields\(data\)/);
+  assert.match(rulesText, /'quizLiveHistory'/);
   assert.match(rulesText, /\(mixed\|cloze\|formula\|function\|identify\|apply\)/);
   assert.match(rulesText, /:\[0-4\]\(\\\\\.\[0-9\]\)\?:/);
   assert.match(rulesText, /data\.quizLiveType in \['', 'cloze', 'formula', 'function', 'identify', 'apply'\]/);
@@ -572,6 +575,7 @@ function validateOptionalLiveQuizFields(data: Record<string, unknown>): boolean 
     'quizLiveOptions',
     'quizLiveCorrectIndex',
     'quizLiveChosenIndex',
+    'quizLiveHistory',
     'masteredTotal',
     'hardTotal',
     'introMastered',
@@ -653,6 +657,70 @@ function validateOptionalLiveQuizFields(data: Record<string, unknown>): boolean 
       (data.quizLiveChosenIndex as number) > 3)
   ) {
     return false;
+  }
+
+  if ('quizLiveHistory' in data) {
+    const hist = data.quizLiveHistory;
+    if (!Array.isArray(hist) || hist.length > 100) return false;
+    const checkItem = (raw: unknown): boolean => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+      const item = raw as Record<string, unknown>;
+      const req = [
+        'no',
+        'type',
+        'chapter',
+        'prompt',
+        'japanese',
+        'options',
+        'correctIndex',
+        'chosenIndex',
+      ];
+      const keys = Object.keys(item);
+      if (keys.length !== req.length || !req.every(k => keys.includes(k))) return false;
+      if (!Number.isInteger(item.no) || (item.no as number) < 1 || (item.no as number) > 300) {
+        return false;
+      }
+      if (
+        typeof item.type !== 'string' ||
+        !['cloze', 'formula', 'function', 'identify', 'apply'].includes(item.type)
+      ) {
+        return false;
+      }
+      if (
+        !Number.isInteger(item.chapter) ||
+        (item.chapter as number) < 0 ||
+        (item.chapter as number) > 18
+      ) {
+        return false;
+      }
+      if (typeof item.prompt !== 'string' || item.prompt.length > 320) return false;
+      if (typeof item.japanese !== 'string' || item.japanese.length > 400) return false;
+      if (
+        !Array.isArray(item.options) ||
+        item.options.length !== 4 ||
+        !item.options.every(o => typeof o === 'string' && o.length <= 220)
+      ) {
+        return false;
+      }
+      if (
+        !Number.isInteger(item.correctIndex) ||
+        (item.correctIndex as number) < 0 ||
+        (item.correctIndex as number) > 3
+      ) {
+        return false;
+      }
+      if (
+        !Number.isInteger(item.chosenIndex) ||
+        (item.chosenIndex as number) < 0 ||
+        (item.chosenIndex as number) > 3
+      ) {
+        return false;
+      }
+      return true;
+    };
+    if (hist.length > 0 && (!checkItem(hist[0]) || !checkItem(hist[hist.length - 1]))) {
+      return false;
+    }
   }
 
   if ('quizLiveOptions' in data) {
@@ -748,6 +816,61 @@ test('LiveActivity live quiz question & answer fields enforce strict bounds and 
   // Ghost field injection
   assert.equal(
     validateOptionalLiveQuizFields({ ...validWaiting, showAnswerToLearner: true }),
+    false
+  );
+
+  // quizLiveHistory validation (valid + adversarial payloads)
+  const validHistoryItem = {
+    no: 1,
+    type: 'identify',
+    chapter: 4,
+    prompt: 'Rumus bunpou mana yang dipakai pada kalimat ini?',
+    japanese: '{私|わたし}は{学生|がくせい}です。',
+    options: ['N1 は N2 です', 'N1 は N2 じゃありません', 'N1 の N2', 'N も'],
+    correctIndex: 0,
+    chosenIndex: 2,
+  };
+  assert.equal(
+    validateOptionalLiveQuizFields({ ...validWaiting, quizLiveHistory: [validHistoryItem] }),
+    true
+  );
+  assert.equal(
+    validateOptionalLiveQuizFields({ ...validIdle, quizLiveHistory: [] }),
+    true
+  );
+  // Reject > 100 history items
+  assert.equal(
+    validateOptionalLiveQuizFields({
+      ...validWaiting,
+      quizLiveHistory: Array.from({ length: 101 }, (_, idx) => ({
+        ...validHistoryItem,
+        no: idx + 1,
+      })),
+    }),
+    false
+  );
+  // Reject shadow field inside history item
+  assert.equal(
+    validateOptionalLiveQuizFields({
+      ...validWaiting,
+      quizLiveHistory: [{ ...validHistoryItem, hacked: true }],
+    }),
+    false
+  );
+  // Reject unanswered chosenIndex=-1 inside history item
+  assert.equal(
+    validateOptionalLiveQuizFields({
+      ...validWaiting,
+      quizLiveHistory: [{ ...validHistoryItem, chosenIndex: -1 }],
+    }),
+    false
+  );
+  // Reject oversized option string in history item
+  assert.equal(
+    validateOptionalLiveQuizFields({
+      ...validWaiting,
+      quizLiveHistory: [{ ...validHistoryItem, options: ['a', 'b', 'c', 'x'.repeat(221)] }],
+    }),
     false
   );
 });

@@ -33,6 +33,7 @@ import {
   type AdminUserRecord,
   type LiveActivityRecord,
   type LiveActivityType,
+  type LiveQuizHistoryItem,
   type UserMonitorMetrics,
 } from '../utils/adminRoles';
 import { isValidAvatarUrl, sanitizeDisplayName, sanitizeIdArray } from '../utils/bunpouSync';
@@ -122,6 +123,44 @@ function normalizeQuizLiveOptions(raw: unknown): string[] {
   return cleaned.length === 4 ? cleaned : [];
 }
 
+function normalizeQuizLiveHistory(raw: unknown): LiveQuizHistoryItem[] {
+  if (!Array.isArray(raw)) return [];
+  const result: LiveQuizHistoryItem[] = [];
+  for (const entry of raw.slice(-100)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const obj = entry as Record<string, unknown>;
+    const type = normalizeQuizLiveType(obj.type);
+    const options = normalizeQuizLiveOptions(obj.options);
+    const no = clampInt(obj.no, 0, 300);
+    const correctIndex =
+      typeof obj.correctIndex === 'number' ? clampInt(obj.correctIndex, -1, 3) : -1;
+    const chosenIndex =
+      typeof obj.chosenIndex === 'number' ? clampInt(obj.chosenIndex, -1, 3) : -1;
+    if (
+      !type ||
+      no < 1 ||
+      options.length !== 4 ||
+      correctIndex < 0 ||
+      correctIndex > 3 ||
+      chosenIndex < 0 ||
+      chosenIndex > 3
+    ) {
+      continue;
+    }
+    result.push({
+      no,
+      type,
+      chapter: clampInt(obj.chapter, 0, 18),
+      prompt: typeof obj.prompt === 'string' ? truncateText(obj.prompt, 320) : '',
+      japanese: typeof obj.japanese === 'string' ? truncateText(obj.japanese, 400) : '',
+      options,
+      correctIndex,
+      chosenIndex,
+    });
+  }
+  return result;
+}
+
 export interface UpsertLiveActivityInput {
   uid: string;
   displayName: string;
@@ -143,6 +182,7 @@ export interface UpsertLiveActivityInput {
   quizLiveOptions: string[];
   quizLiveCorrectIndex: number;
   quizLiveChosenIndex: number;
+  quizLiveHistory?: LiveQuizHistoryItem[];
   masteredTotal: number;
   hardTotal: number;
   introMastered: number;
@@ -200,6 +240,10 @@ export async function upsertLiveActivity(
     quizLiveOptions: hasFourOptions ? normalizedOptions : [],
     quizLiveCorrectIndex: hasFourOptions ? clampInt(input.quizLiveCorrectIndex, 0, 3) : -1,
     quizLiveChosenIndex: hasFourOptions ? clampInt(input.quizLiveChosenIndex, -1, 3) : -1,
+    quizLiveHistory:
+      input.activityType === 'quiz_running' && hasFourOptions
+        ? normalizeQuizLiveHistory(input.quizLiveHistory)
+        : [],
     masteredTotal: clampInt(input.masteredTotal, 0, 300),
     hardTotal: clampInt(input.hardTotal, 0, 300),
     introMastered: clampInt(input.introMastered, 0, 150),
@@ -327,6 +371,7 @@ export function subscribeLiveActivities(
             typeof data.quizLiveChosenIndex === 'number'
               ? clampInt(data.quizLiveChosenIndex, -1, 3)
               : -1,
+          quizLiveHistory: normalizeQuizLiveHistory(data.quizLiveHistory),
           masteredTotal: clampInt(data.masteredTotal, 0, 300),
           hardTotal: clampInt(data.hardTotal, 0, 300),
           introMastered: clampInt(data.introMastered, 0, 150),

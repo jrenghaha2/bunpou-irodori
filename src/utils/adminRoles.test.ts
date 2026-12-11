@@ -18,9 +18,11 @@ import {
   hasLiveQuizQuestion,
   resolveEffectiveRole,
   resolveUserMetrics,
+  summarizeAndFilterLiveQuizHistory,
   truncateText,
   type AdminUserRecord,
   type LiveActivityRecord,
+  type LiveQuizHistoryItem,
   type UserMonitorMetrics,
 } from './adminRoles';
 
@@ -474,4 +476,59 @@ test('hasLiveQuizQuestion and getLiveOptionVisualState handle show/hide correct 
   assert.equal(computeLiveQuizWrongCount(9, 7, 2), 2); // answered #9 wrong -> 2 wrong
   assert.equal(computeLiveQuizWrongCount(9, 8, 1), 1); // answered #9 right -> 1 wrong
   assert.equal(computeLiveQuizWrongCount(1, 0, -1), 0); // waiting on #1 -> 0 wrong
+
+  // Session answer history filtering and newest-first ordering
+  const historyItems: LiveQuizHistoryItem[] = [
+    {
+      no: 1,
+      type: 'cloze',
+      chapter: 3,
+      prompt: 'Lengkapi kalimat',
+      japanese: 'これは（　　）です。',
+      options: ['本', '傘', '鍵', '靴'],
+      correctIndex: 0,
+      chosenIndex: 0,
+    },
+    {
+      no: 2,
+      type: 'identify',
+      chapter: 4,
+      prompt: 'Tebak rumus',
+      japanese: 'ケマラさんも、ベトナムからですか？',
+      options: ['N は N です', 'N の N', 'N も', 'N か'],
+      correctIndex: 2,
+      chosenIndex: 2,
+    },
+    {
+      no: 3,
+      type: 'apply',
+      chapter: 5,
+      prompt: 'Terapkan rumus',
+      japanese: '名前を{書|か}（　　）ください。',
+      options: ['いて', 'いた', 'く', 'きて'],
+      correctIndex: 0,
+      chosenIndex: 2,
+    },
+  ];
+
+  const allRes = summarizeAndFilterLiveQuizHistory(historyItems, 'all');
+  assert.equal(allRes.total, 3);
+  assert.equal(allRes.correctCount, 2);
+  assert.equal(allRes.wrongCount, 1);
+  assert.deepEqual(
+    allRes.filtered.map(i => i.no),
+    [3, 2, 1]
+  );
+
+  const wrongRes = summarizeAndFilterLiveQuizHistory(historyItems, 'wrong');
+  assert.deepEqual(
+    wrongRes.filtered.map(i => i.no),
+    [3]
+  );
+
+  const correctRes = summarizeAndFilterLiveQuizHistory(historyItems, 'correct');
+  assert.deepEqual(
+    correctRes.filtered.map(i => i.no),
+    [2, 1]
+  );
 });

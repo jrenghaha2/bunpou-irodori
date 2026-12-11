@@ -38,6 +38,19 @@ export const MONITOR_SORT_OPTIONS: readonly { id: MonitorSortOption; label: stri
   { id: 'quizzes_desc', label: 'Tes Terbanyak' },
 ] as const;
 
+export interface LiveQuizHistoryItem {
+  no: number;
+  type: QuizQuestionType;
+  chapter: number;
+  prompt: string;
+  japanese: string;
+  options: string[];
+  correctIndex: number;
+  chosenIndex: number;
+}
+
+export type LiveQuizHistoryFilter = 'all' | 'wrong' | 'correct';
+
 export interface LiveQuizSnapshot {
   phase: 'setup' | 'running' | 'result';
   bookId: BookId;
@@ -54,6 +67,7 @@ export interface LiveQuizSnapshot {
   options?: string[];
   correctIndex?: number;
   chosenIndex?: number;
+  answeredHistory?: LiveQuizHistoryItem[];
 }
 
 export interface LiveActivityRecord {
@@ -77,6 +91,7 @@ export interface LiveActivityRecord {
   quizLiveOptions: string[];
   quizLiveCorrectIndex: number;
   quizLiveChosenIndex: number;
+  quizLiveHistory?: LiveQuizHistoryItem[];
   masteredTotal: number;
   hardTotal: number;
   introMastered: number;
@@ -261,6 +276,40 @@ export function computeLiveQuizWrongCount(
   const hasAnsweredCurrent = chosenIndex >= 0 && chosenIndex <= 3;
   const answeredCount = hasAnsweredCurrent ? Math.max(0, current) : Math.max(0, current - 1);
   return Math.max(0, answeredCount - Math.max(0, correct));
+}
+
+export function summarizeAndFilterLiveQuizHistory(
+  items: readonly LiveQuizHistoryItem[] | undefined,
+  filter: LiveQuizHistoryFilter
+): {
+  total: number;
+  correctCount: number;
+  wrongCount: number;
+  filtered: LiveQuizHistoryItem[];
+} {
+  const safeItems = Array.isArray(items) ? items : [];
+  let correctCount = 0;
+  let wrongCount = 0;
+  for (const item of safeItems) {
+    if (item.chosenIndex === item.correctIndex) correctCount += 1;
+    else wrongCount += 1;
+  }
+
+  // Newest answered question appears at top (reverse chronological by question number)
+  const ordered = [...safeItems].sort((a, b) => b.no - a.no);
+  const filtered =
+    filter === 'correct'
+      ? ordered.filter(item => item.chosenIndex === item.correctIndex)
+      : filter === 'wrong'
+        ? ordered.filter(item => item.chosenIndex !== item.correctIndex)
+        : ordered;
+
+  return {
+    total: safeItems.length,
+    correctCount,
+    wrongCount,
+    filtered,
+  };
 }
 
 export interface LiveOptionVisualState {

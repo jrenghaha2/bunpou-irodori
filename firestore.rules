@@ -262,6 +262,33 @@ service cloud.firestore {
         );
     }
 
+    function isValidLiveQuizHistoryItem(item) {
+      return item is map
+        && item.keys().hasAll(['no', 'type', 'chapter', 'prompt', 'japanese', 'options', 'correctIndex', 'chosenIndex'])
+        && item.keys().hasOnly(['no', 'type', 'chapter', 'prompt', 'japanese', 'options', 'correctIndex', 'chosenIndex'])
+        && item.no is int && item.no >= 1 && item.no <= 300
+        && item.type is string && item.type in ['cloze', 'formula', 'function', 'identify', 'apply']
+        && item.chapter is int && item.chapter >= 0 && item.chapter <= 18
+        && item.prompt is string && item.prompt.size() <= 320
+        && item.japanese is string && item.japanese.size() <= 400
+        && isValidLiveQuizOptions(item.options)
+        && item.options.size() == 4
+        && item.correctIndex is int && item.correctIndex >= 0 && item.correctIndex <= 3
+        && item.chosenIndex is int && item.chosenIndex >= 0 && item.chosenIndex <= 3;
+    }
+
+    function isValidLiveQuizHistory(arr) {
+      return arr is list
+        && arr.size() <= 100
+        && (
+          arr.size() == 0
+          || (
+            isValidLiveQuizHistoryItem(arr[0])
+            && isValidLiveQuizHistoryItem(arr[arr.size() - 1])
+          )
+        );
+    }
+
     function isValidOptionalLiveQuizFields(data) {
       return (!('quizLiveType' in data) || (data.quizLiveType is string && data.quizLiveType in ['', 'cloze', 'formula', 'function', 'identify', 'apply']))
         && (!('quizLiveChapter' in data) || (data.quizLiveChapter is int && data.quizLiveChapter >= 0 && data.quizLiveChapter <= 18))
@@ -271,6 +298,7 @@ service cloud.firestore {
         && (!('quizLiveOptions' in data) || isValidLiveQuizOptions(data.quizLiveOptions))
         && (!('quizLiveCorrectIndex' in data) || (data.quizLiveCorrectIndex is int && data.quizLiveCorrectIndex >= -1 && data.quizLiveCorrectIndex <= 3))
         && (!('quizLiveChosenIndex' in data) || (data.quizLiveChosenIndex is int && data.quizLiveChosenIndex >= -1 && data.quizLiveChosenIndex <= 3))
+        && (!('quizLiveHistory' in data) || isValidLiveQuizHistory(data.quizLiveHistory))
         && (
           !('quizLiveOptions' in data)
           || (
@@ -334,6 +362,7 @@ service cloud.firestore {
           'quizLiveOptions',
           'quizLiveCorrectIndex',
           'quizLiveChosenIndex',
+          'quizLiveHistory',
           'masteredTotal',
           'hardTotal',
           'introMastered',
@@ -635,6 +664,7 @@ service cloud.firestore {
           'quizLiveOptions',
           'quizLiveCorrectIndex',
           'quizLiveChosenIndex',
+          'quizLiveHistory',
           'masteredTotal',
           'hardTotal',
           'introMastered',

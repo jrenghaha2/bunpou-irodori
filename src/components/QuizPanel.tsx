@@ -11,6 +11,7 @@ import type {
 import {
   countQuizBankSize,
   formatChapterSelectionLabel,
+  formatCleanFormula,
   generateQuizQuestions,
   MAX_QUIZ_SESSION_QUESTIONS,
 } from '../utils/quizGenerator';
@@ -21,7 +22,7 @@ import { QuizResultView } from './quiz/QuizResultView';
 import { QuizRunView } from './quiz/QuizRunView';
 import { QuizSetupView } from './quiz/QuizSetupView';
 import { QuizStatsPanel } from './quiz/QuizStatsPanel';
-import type { LiveQuizSnapshot } from '../utils/adminRoles';
+import type { LiveQuizHistoryItem, LiveQuizSnapshot } from '../utils/adminRoles';
 
 type QuizPhase = 'setup' | 'running' | 'result';
 
@@ -183,7 +184,30 @@ export function QuizPanel({
 
   useEffect(() => {
     if (!onLiveQuizChange) return;
+    const formatLivePrompt = (q: QuizQuestion): string => {
+      const base = showTranslation ? q.prompt : (q.promptWithoutTranslation ?? q.prompt);
+      if (q.type === 'apply' && q.pattern.formulas[0]) {
+        const cleanFormula = formatCleanFormula(q.pattern.formulas[0]);
+        return cleanFormula ? `Rumus: ${cleanFormula} — ${base}` : base;
+      }
+      return base;
+    };
+
     const activeQuestion = phase === 'running' ? questions[currentIdx] : undefined;
+    const answeredHistory: LiveQuizHistoryItem[] =
+      phase === 'running'
+        ? records.slice(-MAX_QUIZ_SESSION_QUESTIONS).map(r => ({
+            no: r.no,
+            type: r.question.type,
+            chapter: r.question.pattern.chapterNumber,
+            prompt: formatLivePrompt(r.question),
+            japanese: r.question.japanesePrompt ?? '',
+            options: r.question.options.slice(0, 4),
+            correctIndex: r.question.correctIndex,
+            chosenIndex: r.chosenIndex,
+          }))
+        : [];
+
     onLiveQuizChange({
       phase,
       bookId: book.id,
@@ -195,15 +219,12 @@ export function QuizPanel({
       questionType: activeQuestion?.type,
       chapterNumber: activeQuestion?.pattern.chapterNumber,
       patternTitle: activeQuestion?.pattern.title,
-      prompt: activeQuestion
-        ? showTranslation
-          ? activeQuestion.prompt
-          : (activeQuestion.promptWithoutTranslation ?? activeQuestion.prompt)
-        : undefined,
+      prompt: activeQuestion ? formatLivePrompt(activeQuestion) : undefined,
       japanesePrompt: activeQuestion ? (activeQuestion.japanesePrompt ?? '') : undefined,
       options: activeQuestion ? activeQuestion.options.slice(0, 4) : undefined,
       correctIndex: activeQuestion ? activeQuestion.correctIndex : undefined,
       chosenIndex: activeQuestion ? (chosenIndex ?? -1) : undefined,
+      answeredHistory,
     });
   }, [
     onLiveQuizChange,
@@ -215,7 +236,7 @@ export function QuizPanel({
     questions,
     chosenIndex,
     showTranslation,
-    records.length,
+    records,
     correctSoFar,
   ]);
 

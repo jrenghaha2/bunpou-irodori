@@ -219,6 +219,10 @@
           "type": "integer",
           "description": "Optional 0-based index (0-3) clicked by the learner in real time, or -1 while waiting/idle."
         },
+        "quizLiveHistory": {
+          "type": "array",
+          "description": "Optional bounded list (<= 100 items) of answered questions in the active live quiz session for real-time scrollable review by Admin/Superadmin."
+        },
         "masteredTotal": {
           "type": "integer",
           "description": "Total mastered patterns across all 3 Irodori books."

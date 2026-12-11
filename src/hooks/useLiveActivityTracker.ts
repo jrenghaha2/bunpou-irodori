@@ -19,6 +19,7 @@ import {
   getQuizFocusLabelId,
   truncateText,
   type LiveActivityType,
+  type LiveQuizHistoryItem,
   type LiveQuizSnapshot,
 } from '../utils/adminRoles';
 
@@ -175,6 +176,7 @@ export function useLiveActivityTracker({
     let quizLiveOptions: string[] = [];
     let quizLiveCorrectIndex = -1;
     let quizLiveChosenIndex = -1;
+    let quizLiveHistory: LiveQuizHistoryItem[] = [];
 
     if (
       activityType === 'quiz_running' &&
@@ -198,6 +200,29 @@ export function useLiveActivityTracker({
         liveQuiz.chosenIndex <= 3
           ? liveQuiz.chosenIndex
           : -1;
+      if (Array.isArray(liveQuiz.answeredHistory) && liveQuiz.answeredHistory.length > 0) {
+        quizLiveHistory = liveQuiz.answeredHistory
+          .slice(-100)
+          .filter(
+            item =>
+              Array.isArray(item.options) &&
+              item.options.length === 4 &&
+              item.correctIndex >= 0 &&
+              item.correctIndex <= 3 &&
+              item.chosenIndex >= 0 &&
+              item.chosenIndex <= 3
+          )
+          .map(item => ({
+            no: Math.max(1, Math.min(300, Math.trunc(item.no))),
+            type: item.type,
+            chapter: Math.max(0, Math.min(18, Math.trunc(item.chapter))),
+            prompt: truncateText(item.prompt ?? '', 320),
+            japanese: truncateText(item.japanese ?? '', 400),
+            options: item.options.slice(0, 4).map(opt => truncateText(opt, 220)),
+            correctIndex: Math.max(0, Math.min(3, Math.trunc(item.correctIndex))),
+            chosenIndex: Math.max(0, Math.min(3, Math.trunc(item.chosenIndex))),
+          }));
+      }
     }
 
     return {
@@ -221,6 +246,7 @@ export function useLiveActivityTracker({
       quizLiveOptions,
       quizLiveCorrectIndex,
       quizLiveChosenIndex,
+      quizLiveHistory,
       masteredTotal,
       hardTotal,
       introMastered,
